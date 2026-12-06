@@ -55,7 +55,7 @@ CREATE TABLE api_tokens (
   name            TEXT    NOT NULL,         -- "Windows-PC Arbeitszimmer"
   token_hash      TEXT    NOT NULL UNIQUE,  -- SHA-256 des Tokens
   token_prefix    TEXT    NOT NULL,         -- erste 8 Zeichen zur Wiedererkennung
-  scope           TEXT    NOT NULL CHECK (scope IN ('agent_upload')),
+  scope           TEXT    NOT NULL CHECK (scope IN ('agent_upload','backup_pull')),
   created_at      TEXT    NOT NULL,
   last_used_at    TEXT,
   revoked_at      TEXT

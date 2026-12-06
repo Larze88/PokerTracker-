@@ -1,0 +1,126 @@
+import Fastify, { LogController, type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ApiErrorBody } from '@poker/shared';
+import type { AppConfig } from './config.js';
+import type { Db } from './db/connection.js';
+import { HttpError } from './lib/errors.js';
+import { nowIso, HOUR } from './lib/time.js';
+import { AuthRepository } from './modules/auth/repository.js';
+import { AuthService } from './modules/auth/service.js';
+import { registerSecurity } from './modules/auth/security.js';
+import { registerAuthRoutes } from './modules/auth/routes.js';
+import { registerSystemRoutes } from './modules/system/routes.js';
+
+export interface BuildAppOptions {
+  config: AppConfig;
+  db: Db;
+  logger?: FastifyServerOptions['logger'];
+  clock?: () => Date;
+}
+
+export interface BuiltApp {
+  app: FastifyInstance;
+  auth: AuthService;
+}
+
+export async function buildApp({ config, db, logger, clock }: BuildAppOptions): Promise<BuiltApp> {
+  const app = Fastify({
+    logger: logger ?? { level: config.logLevel },
+    trustProxy: false,
+    bodyLimit: 1024 * 1024,
+    // Einzelne Anfragen nur im Debug-Modus protokollieren – hält das Add-on-Log übersichtlich
+    logController: new LogController({ disableRequestLogging: config.logLevel !== 'debug' }),
+  });
+
+  const auth = new AuthService(new AuthRepository(db), {
+    resetPasswordFile: config.resetPasswordFile,
+    logger: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
+    ...(clock ? { clock } : {}),
+  });
+  auth.init();
+  const cleanupTimer = setInterval(() => auth.cleanup(), HOUR);
+  cleanupTimer.unref();
+  app.addHook('onClose', async () => clearInterval(cleanupTimer));
+
+  await app.register(cookie);
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        manifestSrc: ["'self'"],
+        workerSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        // bewusst KEIN upgrade-insecure-requests: der optionale LAN-Zugang läuft über HTTP
+      },
+    },
+    referrerPolicy: { policy: 'no-referrer' },
+    crossOriginEmbedderPolicy: false,
+    hsts: false, // HTTPS terminiert Tailscale; HSTS würde den LAN-Zugang (HTTP) nicht betreffen, bringt hier aber nichts
+  });
+
+  registerSecurity(app, auth, { loopbackIsHttps: config.loopbackIsHttps });
+
+  app.setErrorHandler((error, req, reply) => {
+    let status = 500;
+    let body: ApiErrorBody = { error: { code: 'INTERNAL_ERROR', message: 'Interner Fehler.' } };
+    if (error instanceof HttpError) {
+      status = error.statusCode;
+      body = {
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.fields ? { fields: error.fields } : {}),
+        },
+      };
+      if (error.headers) reply.headers(error.headers);
+    } else if (typeof (error as { statusCode?: number }).statusCode === 'number') {
+      const e = error as { statusCode: number; message: string };
+      status = e.statusCode;
+      if (status === 413) body = { error: { code: 'VALIDATION_FAILED', message: 'Anfrage ist zu groß.' } };
+      else if (status < 500) body = { error: { code: 'VALIDATION_FAILED', message: 'Ungültige Anfrage.' } };
+    }
+    if (status >= 500) req.log.error(error);
+    reply.status(status).send(body);
+  });
+
+  registerSystemRoutes(app, { config, db, startedAt: nowIso() });
+  registerAuthRoutes(app, auth);
+
+  // Frontend (gebaute PWA) ausliefern, falls vorhanden
+  const hasWeb = existsSync(join(config.webDistDir, 'index.html'));
+  if (hasWeb) {
+    await app.register(fastifyStatic, {
+      root: config.webDistDir,
+      wildcard: false,
+      setHeaders(res, path) {
+        if (/[\\/]assets[\\/]/.test(path)) res.header('Cache-Control', 'public, max-age=31536000, immutable');
+        else res.header('Cache-Control', 'no-cache');
+      },
+    });
+  }
+
+  app.setNotFoundHandler((req, reply) => {
+    if (req.url.startsWith('/api/') || !hasWeb || req.method !== 'GET') {
+      const body: ApiErrorBody = { error: { code: 'NOT_FOUND', message: 'Nicht gefunden.' } };
+      return reply.status(404).send(body);
+    }
+    // SPA-Routing: unbekannte Pfade liefern die App aus
+    reply.header('Cache-Control', 'no-cache');
+    return reply.sendFile('index.html');
+  });
+
+  return { app, auth };
+}

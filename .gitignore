@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-addon/
+.data/
+*.log
+coverage/
+test-results/
+playwright-report/
+.DS_Store

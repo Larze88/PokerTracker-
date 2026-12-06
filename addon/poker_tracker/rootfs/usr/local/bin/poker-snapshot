@@ -1,0 +1,3 @@
+#!/bin/sh
+# Wird vom Supervisor vor jedem Home-Assistant-Backup ausgeführt (backup_pre).
+exec node /app/server/dist/snapshot.js

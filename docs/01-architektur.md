@@ -26,7 +26,7 @@ flowchart TB
     end
   end
 
-  OD["Microsoft OneDrive<br/>(Graph API)"]
+  OD["OneDrive<br/>(über Windows-Agent + OneDrive-Client)"]
 
   PC -- "HTTPS (Tailscale)" --> TS
   Phone -- "HTTPS (Tailscale)" --> TS
@@ -36,7 +36,7 @@ flowchart TB
   API --- FILES
   SCH --- DB
   SCH --- BK
-  SCH -- "OAuth2 + HTTPS Upload" --> OD
+  Agent -- "holt Backups ab, legt sie in den OneDrive-Ordner" --> OD
   API --- SEC
 ```
 
@@ -62,7 +62,7 @@ Geprüft auf Eignung für Raspberry Pi 4 (ARM64, 2–8 GB RAM).
 | HTTP | **Fastify** | Schlank, schnell, JSON-Schema-Validierung, gutes Plugin-System (Cookies, Multipart, Rate-Limit, Static). |
 | Validierung | **zod** (geteilt zwischen Frontend und Backend) | Eine Schemadefinition für Formulare und API. |
 | Datenbank | **SQLite** über **better-sqlite3** | Synchron, sehr schnell, bewährt, Prebuilds für linux-arm64 (glibc + musl). Online-Backup-API für konsistente Sicherungen im laufenden Betrieb. |
-| Query-Schicht | **Kysely** (typisierter Query-Builder) + handgeschriebene SQL-Migrationen | „Klassische Datenbankabfragen“, volle Kontrolle über SQL, keine ORM-Magie. Migrationen als nummerierte `.sql`-Dateien mit Prüfsumme. |
+| Query-Schicht | **better-sqlite3 direkt** (vorbereitete, parametrisierte Statements je Repository) + handgeschriebene SQL-Migrationen | „Klassische Datenbankabfragen“, synchrone atomare Transaktionen für Buchungen, keine ORM-Magie. Migrationen als nummerierte `.sql`-Dateien mit Prüfsumme. *(Geändert gegenüber Entwurf: Kysely entfällt, siehe [entwicklung.md](entwicklung.md).)* |
 | Passwort-Hashing | **Argon2id** (`@node-rs/argon2`, Prebuilds arm64) | Aktueller Standard (OWASP). |
 | Scheduler | **croner** | Leichtgewichtig, ohne Abhängigkeiten, Zeitzonen-fähig (Europe/Berlin). |
 | XLSX | **exceljs** | Formatierung, Zahlenformate, Spaltenbreiten, Streaming-Writer. |
@@ -125,7 +125,6 @@ PokerTracker-/
 │   │   │   │   ├── imports/             # Pipeline, Jobs, Fehler, Agent-Endpunkt
 │   │   │   │   ├── goals/
 │   │   │   │   ├── backup/              # Erstellen, Prüfen, Rotation, Restore
-│   │   │   │   ├── onedrive/            # Graph-Client, Device-Code-Flow, Upload-Session
 │   │   │   │   ├── export/              # XLSX
 │   │   │   │   └── settings/
 │   │   │   ├── adapters/                # Import-Adapter (Plugin-Schnittstelle)
@@ -240,7 +239,7 @@ flowchart LR
 
 ### Backup
 
-Scheduler 04:30 Uhr (konfigurierbar) → SQLite-Online-Backup in Temp-Datei → `PRAGMA integrity_check` auf der Kopie → tar.gz mit DB + Originaldateien + Manifest (SHA-256 aller Dateien) → Archiv erneut entpacken & prüfen → in `/data/backups` ablegen → OneDrive-Upload → Rotation (30 Tage). Details: [06-backup-onedrive.md](06-backup-onedrive.md).
+Scheduler 04:30 Uhr (konfigurierbar) → SQLite-Online-Backup in Temp-Datei → `PRAGMA integrity_check` auf der Kopie → tar.gz mit DB + Originaldateien + Manifest (SHA-256 aller Dateien) → Archiv erneut entpacken & prüfen → in `/data/backups` ablegen → Windows-Agent holt ab und legt es in den OneDrive-Ordner → Rotation (30 Tage). Details: [06-backup-onedrive.md](06-backup-onedrive.md).
 
 ## 1.5 REST-API (Grobentwurf)
 
@@ -260,6 +259,6 @@ Alle Pfade unter `/api`, JSON, Beträge **als Cent-Integer**, Zeitpunkte ISO-860
 | Agent | `POST /agent/files` (Bearer-Geräte-Token, nur dieser Endpunkt), `GET /agent/ping` |
 | Ziele | `GET/POST/PATCH /goals`, `POST /goals/:id/progress`, `GET/PUT /thresholds` |
 | Backup | `GET /backups`, `POST /backups`, `POST /backups/:id/verify`, `POST /backups/restore` (Upload oder vorhandenes Backup), `GET /backups/:id/download` |
-| OneDrive | `POST /onedrive/connect` (Device-Code starten), `GET /onedrive/status`, `DELETE /onedrive` |
+| Backup-Abholung (Agent) | `GET /agent/backups`, `GET /agent/backups/:id`, `POST /agent/backups/:id/picked-up` (Geräte-Token mit `backup_pull`) |
 | Export | `GET /export/xlsx?bereiche=...&from=...&to=...` |
 | System | `GET /health` (ohne Auth, ohne Details) |

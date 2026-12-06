@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - name: Add-on bauen
+        run: npm run build:addon
+      - name: E2E-Rauchtest (Browser)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          PLAYWRIGHT_MODULE=playwright node scripts/e2e-smoke.mjs
+      - name: Add-on-Paket hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: poker_tracker-addon
+          path: dist-addon/
+          retention-days: 30

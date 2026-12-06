@@ -1,0 +1,15 @@
+configuration:
+  timezone:
+    name: Zeitzone
+    description: Zeitzone für Tages-, Wochen- und Monatsauswertungen (Standard Europe/Berlin).
+  tailscale_enabled:
+    name: Tailscale aktivieren
+    description: Eigener Tailscale-Knoten mit HTTPS (empfohlen). Unabhängig von einem anderen Tailscale-Add-on.
+  tailscale_hostname:
+    name: Tailscale-Hostname
+    description: Name des Knotens im Tailnet. Ergibt die Adresse https://<name>.<tailnet>.ts.net
+  log_level:
+    name: Protokollstufe
+    description: 'debug protokolliert zusätzlich jede einzelne Anfrage.'
+network:
+  8080/tcp: 'Optional: Zugriff im Heimnetz ohne Tailscale (HTTP)'

@@ -1,0 +1,43 @@
+# Home-Assistant-Add-on: Poker-Tracker
+# Diese Datei wird von scripts/build-addon.mjs in das Add-on-Paket kopiert (version wird dort gesetzt).
+name: Poker-Tracker
+description: Persönliches Poker-Tracking – eigenständig, unabhängig von Home Assistant
+version: '0.0.0'
+slug: poker_tracker
+url: https://github.com/Larze88/PokerTracker-
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: false
+homeassistant_api: false
+hassio_api: false
+ingress: false
+# Eigener Konfigurationsordner (über Samba/SSH als /addon_configs/<slug> erreichbar),
+# z. B. für die Datei reset-password. Kein Zugriff auf Ordner von Home Assistant oder anderen Add-ons.
+map:
+  - addon_config:rw
+# Optionaler LAN-Zugang (HTTP). Standardmäßig AUS – im Reiter „Netzwerk“ einen Host-Port eintragen.
+ports:
+  8080/tcp: null
+ports_description:
+  8080/tcp: 'Optional: Zugriff im Heimnetz ohne Tailscale (HTTP), z. B. Port 8765'
+# HA-Backups: vorher konsistenten DB-Snapshot erzeugen; die laufende DB-Datei wird ausgeschlossen
+backup: hot
+backup_pre: /usr/local/bin/poker-snapshot
+backup_exclude:
+  - 'db/poker.db'
+  - 'db/poker.db-wal'
+  - 'db/poker.db-shm'
+  - 'backups/*'
+options:
+  timezone: Europe/Berlin
+  tailscale_enabled: true
+  tailscale_hostname: poker
+  log_level: info
+schema:
+  timezone: str
+  tailscale_enabled: bool
+  tailscale_hostname: 'match(^[a-z0-9][a-z0-9-]{0,62}$)'
+  log_level: list(debug|info|warn|error)

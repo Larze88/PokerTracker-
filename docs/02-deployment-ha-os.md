@@ -9,7 +9,9 @@
 | Node.js in einem bestehenden Add-on (z. B. SSH/Terminal) laufen lassen | Technisch machbar, aber nicht persistent, nicht überwacht und vermischt Zuständigkeiten. **Scheidet aus.** |
 | **Eigenes Home-Assistant-Add-on** | **Der offiziell vorgesehene Weg**, eigene Dienste auf HA OS zu betreiben. Ein Add-on ist ein vom Supervisor verwalteter Docker-Container mit eigenem persistenten `/data`-Volume, eigener Konfiguration, Autostart, Watchdog, Logansicht und Update-Mechanismus. |
 
-**Empfehlung: Die Poker-App wird als eigenes, lokales Home-Assistant-Add-on „Poker-Tracker“ betrieben.**
+**Entscheidung: Die Poker-App wird als eigenes, lokales Home-Assistant-Add-on „Poker-Tracker“ betrieben** (wie Life-OS).
+
+Umgesetzt in `addon/poker_tracker/`; Installationsschritte in [installation.md](installation.md).
 
 Warum das die Unabhängigkeitsanforderung erfüllt:
 
@@ -20,7 +22,7 @@ Warum das die Unabhängigkeitsanforderung erfüllt:
 
 ## 2.2 Add-on-Aufbau
 
-### `config.yaml` (Entwurf)
+### `config.yaml` (Entwurf – maßgeblich ist inzwischen [`addon/poker_tracker/config.yaml`](../addon/poker_tracker/config.yaml))
 
 ```yaml
 name: Poker-Tracker
@@ -110,7 +112,7 @@ tini (PID 1)
 
 ## 2.4 Tailscale und HTTPS
 
-**Anforderung: eigener Tailscale-Zugang.** Umsetzung: Das Add-on bringt **seinen eigenen Tailnet-Knoten** mit (Hostname z. B. `poker`), unabhängig von einem eventuell bereits installierten Tailscale-Add-on für Home Assistant oder Life-OS.
+**Anforderung: eigener Tailscale-Zugang.** Auf dem Pi läuft bereits ein Tailscale-Add-on; das bleibt unverändert. Umsetzung: Das Add-on bringt **seinen eigenen Tailnet-Knoten** mit (Hostname z. B. `poker`), unabhängig von einem eventuell bereits installierten Tailscale-Add-on für Home Assistant oder Life-OS.
 
 - **Userspace-Networking:** benötigt weder `NET_ADMIN` noch `/dev/net/tun` noch `host_network` → kein Eingriff in das Netzwerk von HA OS, keine Konflikte mit einem anderen Tailscale auf dem Host.
 - **Anmeldung:** Beim ersten Start schreibt das Add-on einen Anmeldelink ins Log. Einmal im Browser bestätigen, danach liegt der Knotenschlüssel in `/data/tailscale`. Es wird **kein Auth-Key in einer Konfigurationsdatei** gespeichert. Empfehlung: im Tailscale-Admin für diesen Knoten „Key expiry deaktivieren“.
@@ -124,7 +126,7 @@ Ergebnis: `https://poker.<tailnet>.ts.net` funktioniert auf PC und Smartphone; H
 
 Tailscale funktioniert zwischen Geräten im selben LAN direkt (Peer-to-Peer), benötigt aber für Anmeldung, Schlüsselerneuerung und DNS die Koordinationsserver. Bei längerem Internetausfall ist Zugriff über Tailscale daher nicht garantiert.
 
-Lösung: optionaler LAN-Port `8080` (in der Add-on-Konfiguration aktivierbar, standardmäßig aus).
+Lösung (entschieden): optionaler LAN-Port – Container-Port `8080`, Host-Port frei wählbar im Reiter „Netzwerk“ (standardmäßig aus). Die App erkennt automatisch, ob eine Anfrage über Tailscale (HTTPS, Loopback von `tailscale serve`) oder über das LAN (HTTP) kommt, und setzt Cookies entsprechend.
 
 - Zugriff dann über `http://<pi-ip>:8080` – funktioniert ohne Internet.
 - Einschränkung: ohne HTTPS keine PWA-Installation über diese Adresse und Cookies ohne `Secure`-Flag (die App erkennt das und setzt Cookie-Attribute passend). Die Daten sind identisch, nur der Zugangsweg ist ein anderer.
@@ -140,6 +142,7 @@ Der Supervisor nimmt `/data` des Add-ons automatisch in HA-Backups auf. Damit ei
 
 ## 2.7 Speicher und Performance
 
+- **Hardware (bestätigt):** Raspberry Pi 4 mit 4 GB RAM – ausreichend Reserve neben HA und Life-OS.
 - **Speichermedium:** Läuft HA OS von einer SD-Karte, ist das für SQLite mit WAL im Alltag ausreichend, aber Schreiblast (Importe, tägliche Backups) verkürzt die Lebensdauer. Eine SSD per USB 3 ist deutlich robuster und schneller. → offene Frage.
 - **Speicherbedarf Phase 1:** DB < 100 MB, Originaldateien je nach Handhistorien-Volumen (Text, ~1–3 KB/Hand). 30 komprimierte Backups ≈ 30 × (DB + Dateien) × ~0,25.
 - **Backup-Optimierung bei großem Datenbestand (Phase 2):** Originaldateien sind unveränderlich → die Backups können sie später inkrementell behandeln (nur neue Dateien je Backup + wöchentliches Vollbackup). In Phase 1 werden vollständige Backups erstellt, solange die Größe es zulässt (Schwellwert konfigurierbar, Warnung bei Überschreitung).

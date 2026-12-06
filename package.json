@@ -1,0 +1,28 @@
+{
+  "name": "poker-tracker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev:server": "npm run dev -w @poker/server",
+    "dev:web": "npm run dev -w @poker/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build -w @poker/web && npm run build -w @poker/server",
+    "build:addon": "node scripts/build-addon.mjs",
+    "format": "prettier --write apps packages scripts addon .github",
+    "format:check": "prettier --check apps packages scripts addon .github",
+    "e2e": "node scripts/e2e-smoke.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3"
+  }
+}

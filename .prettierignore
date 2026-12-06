@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-addon
+.data
+package-lock.json
+docs/schema-entwurf.sql

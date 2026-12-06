@@ -13,7 +13,7 @@ config/settings.json   # unkritische Einstellungen (Export aus app_settings)
 
 | Enthalten | Nicht enthalten |
 |---|---|
-| Datenbank (Sessions, Turniere, Buchungen, Notizen, Ziele, Import-Metadaten, Audit-Log, Passwort-**Hash**) | `secrets.db` (OneDrive-Refresh-Token), `master.key` |
+| Datenbank (Sessions, Turniere, Buchungen, Notizen, Ziele, Import-Metadaten, Audit-Log, Passwort-**Hash**) | `secrets.db`, `master.key` (falls später Geheimnisse gespeichert werden) |
 | Original-Handhistorien und Importdateien | Tailscale-Zustand |
 | Einstellungen | aktive Login-Sitzungen (werden beim Backup aus der Kopie gelöscht) |
 | | Geräte-Tokens bleiben als Hash enthalten (wertlos ohne Klartext) |
@@ -29,39 +29,54 @@ Hinweis: Der Passwort-Hash ist enthalten, damit nach einem Restore der Login fun
 5. tar.gz erzeugen, Manifest mit SHA-256 je Datei.
 6. **Verifikation:** Archiv vollständig lesen, alle Prüfsummen vergleichen, DB aus dem Archiv öffnen und `integrity_check` ausführen → `verified_at`.
 7. Ablage `/data/backups/`, `backup_jobs`-Eintrag mit Gesamt-SHA-256.
-8. OneDrive-Upload (6.4). Fehler → Retry stündlich bis zum nächsten Backup; der lokale Erfolg bleibt davon unberührt.
+8. Bereitstellung zur Abholung durch den Windows-Agenten (6.4); der lokale Erfolg ist davon unabhängig.
 9. Rotation (6.3).
 
 Manuelles Backup jederzeit per Knopf; Download über die Oberfläche (vollständiger Backup-Export).
 
 ## 6.3 Aufbewahrung (30 Tage)
 
-- Lokal und in OneDrive werden Backups gelöscht, deren Zeitstempel älter als 30 Tage ist (konfigurierbar).
+- Lokal (Pi) und im OneDrive-Ordner (durch den Agenten) werden Backups gelöscht, deren Zeitstempel älter als 30 Tage ist (konfigurierbar).
 - **Sicherheitsregel:** Das jüngste *verifizierte* Backup wird nie gelöscht, auch wenn es älter als 30 Tage ist (z. B. nach langer Ausfallzeit).
 - `pre_restore`- und `pre_migration`-Backups unterliegen derselben Frist.
 - Getestet mit simulierter Uhr (Fake-Timer).
 
-## 6.4 OneDrive-Anbindung
+## 6.4 OneDrive-Anbindung (Entscheidung: einfache Variante über den Windows-Agenten)
 
-**Offizieller Weg: Microsoft Graph API** mit OAuth 2.0.
+**Entschieden am 06.12.2026:** keine Microsoft-Graph-Anbindung mit App-Registrierung, sondern der vorhandene
+OneDrive-Client auf dem Windows-PC übernimmt die Cloud-Sicherung.
+
+```mermaid
+sequenceDiagram
+  participant Pi as Poker-App (Pi)
+  participant A as Windows-Import-Agent
+  participant F as Lokaler OneDrive-Ordner
+  participant OD as OneDrive (Cloud)
+  Pi->>Pi: tägliches Backup erstellen + verifizieren
+  A->>Pi: GET /api/agent/backups (Geräte-Token, Berechtigung backup_pull)
+  Pi-->>A: Liste verifizierter Backups (Name, Größe, SHA-256)
+  A->>Pi: fehlende Backups herunterladen
+  A->>A: SHA-256 prüfen, erst dann umbenennen (keine halben Dateien)
+  A->>F: ablegen in z. B. OneDrive\PokerTracker-Backups\
+  F-->>OD: Synchronisation durch den normalen OneDrive-Client
+  A->>Pi: POST Bestätigung „in OneDrive-Ordner abgelegt“
+  A->>F: Dateien älter als 30 Tage löschen (nur eigene, am Namensmuster erkennbar)
+```
 
 | Aspekt | Lösung |
 |---|---|
-| Anmeldung | **Device-Code-Flow**: Die App zeigt einen Code und `microsoft.com/devicelogin`; du meldest dich auf PC oder Handy an. Kein Redirect auf den Pi nötig (der wäre nur im Tailnet erreichbar). |
-| Berechtigung | `Files.ReadWrite.AppFolder` + `offline_access` – die App sieht **nur ihren eigenen App-Ordner** (`/Apps/<App-Name>/`), nicht den Rest deines OneDrive. |
-| App-Registrierung | Erforderlich: eine eigene „App-Registrierung“ im Microsoft-Entra-Admin-Center (öffentlicher Client, „Public client flows“ aktiviert, Kontotyp „persönliche Microsoft-Konten“ bzw. passend zum Konto). Es entsteht eine Client-ID (kein Geheimnis). **Achtung:** Für App-Registrierungen verlangt Microsoft inzwischen in der Regel ein Verzeichnis (Tenant); mit einem rein privaten Microsoft-Konto bedeutet das meist, einmalig ein kostenloses Azure-Konto anzulegen. Ich liefere dafür eine Schritt-für-Schritt-Anleitung. → offene Frage. |
-| Token-Speicherung | Refresh-Token AES-256-GCM-verschlüsselt in `/data/secrets/secrets.db`, Schlüssel in `/data/secrets/master.key` (Dateirechte 0600). Beides nie in App-Backups, nie in Logs, nie in der API-Ausgabe. |
-| Upload | Graph **Upload-Session** (für Dateien > 4 MB vorgeschrieben), Chunks à 10 MiB (Vielfaches von 320 KiB), Wiederaufnahme nach Abbruch. Nach dem Upload Größe/Hash der Remote-Datei prüfen (`quickXorHash` laut Graph). |
-| Verbindung | ausschließlich HTTPS zu `login.microsoftonline.com` und `graph.microsoft.com`. |
-| Trennen | „OneDrive trennen“ löscht das Token lokal. |
-
-**Alternative ohne App-Registrierung (falls gewünscht):** Der Windows-Agent lädt nach jedem erfolgreichen Backup die neueste Sicherung vom Pi herunter und legt sie in einen lokalen Ordner, den der normale OneDrive-Client synchronisiert. Vorteil: keine Azure-Registrierung. Nachteil: funktioniert nur, wenn der PC läuft; Rotation in OneDrive übernimmt dann der Agent. → offene Frage.
+| Zugangsdaten | Keine Microsoft-Zugangsdaten in der App. Der Agent nutzt nur sein Geräte-Token (zusätzliche Berechtigung `backup_pull`, getrennt widerrufbar). |
+| Übertragung | HTTPS über Tailscale, Integritätsprüfung per SHA-256. Synchronisation nach OneDrive per TLS durch Microsoft. |
+| Status in der App | Je Backup: lokal ✓ / auf PC abgeholt ✓ (Zeitpunkt). Warnung in *Einstellungen → Backup*, wenn das jüngste Backup länger als 3 Tage nicht abgeholt wurde (PC aus). Keine Dashboard-Meldung. |
+| Aufbewahrung | Pi: 30 Tage. OneDrive-Ordner: 30 Tage, Rotation durch den Agenten. Das jüngste verifizierte Backup wird nie gelöscht. |
+| Grenze | Funktioniert nur, wenn der PC regelmäßig läuft. Fällt der Pi aus, liegen die Backups bis zum letzten Abholzeitpunkt in OneDrive. |
+| Später möglich | Direkte Graph-Anbindung (Device-Code-Flow, App-Ordner-Berechtigung) kann nachgerüstet werden, ohne das Backup-Format zu ändern. |
 
 ## 6.5 Wiederherstellung
 
 Restore ist der gefährlichste Vorgang und daher streng abgesichert:
 
-1. Backup auswählen (aus der Liste oder per Upload einer Backup-Datei, z. B. aus OneDrive heruntergeladen).
+1. Backup auswählen (aus der Liste oder per Upload einer Backup-Datei, z. B. aus dem OneDrive-Ordner).
 2. **Prüfung vor dem Restore:** Manifest lesen, alle Prüfsummen, `integrity_check`, Schema-Version ≤ App-Version (neuere Backups werden abgelehnt), Format-Version kompatibel.
 3. Anzeige einer Zusammenfassung (Zeitpunkt, Anzahl Sessions/Turniere/Buchungen, Größe) → Bestätigung durch erneute Passworteingabe.
 4. **Automatisches `pre_restore`-Backup des aktuellen Zustands** – schlägt es fehl, wird der Restore abgebrochen.
@@ -70,7 +85,7 @@ Restore ist der gefährlichste Vorgang und daher streng abgesichert:
 7. Migrationen auf die aktuelle Schema-Version anwenden.
 8. Neustart des Servers; Abschlussprüfung; alle Sitzungen ungültig → neuer Login.
 
-**Notfall-Restore ohne funktionierende Oberfläche:** Backup-Datei nach `/data/restore/` legen (über das Terminal-Add-on) → beim nächsten Start erkennt die App die Datei und führt denselben Ablauf (inkl. `pre_restore`) aus. Wird in der Installationsanleitung dokumentiert.
+**Notfall-Restore ohne funktionierende Oberfläche:** Backup-Datei über die Samba-Freigabe `addon_configs` in den Unterordner `restore/` des Poker-Trackers legen → beim nächsten Start erkennt die App die Datei und führt denselben Ablauf (inkl. `pre_restore`) aus. Wird in der Installationsanleitung dokumentiert.
 
 ## 6.6 Zusätzliche Sicherheitsnetze
 
