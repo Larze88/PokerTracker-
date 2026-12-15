@@ -40,11 +40,13 @@ export function DashboardPage() {
         <div className="alert warn" style={{ marginBottom: 12 }}>
           {d.openImportErrors > 0 && (
             <>
-              <Link to="/einstellungen/import">{d.openImportErrors} offene Importfehler</Link>{' '}
+              <Link to="/einstellungen/import?tab=fehler">{d.openImportErrors} offene Importfehler</Link>{' '}
             </>
           )}
           {d.pendingConflicts > 0 && (
-            <Link to="/einstellungen/import">{d.pendingConflicts} Importkonflikte zur Prüfung</Link>
+            <Link to="/einstellungen/import?tab=konflikte">
+              {d.pendingConflicts} Importkonflikte zur Prüfung
+            </Link>
           )}
         </div>
       )}

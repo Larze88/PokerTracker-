@@ -171,6 +171,45 @@ try {
   await dlg.getByRole('button', { name: 'Speichern' }).click();
   await page.getByText('von 10:00 h').waitFor();
   step('Ziel angelegt');
+  // Import per Datei-Upload (Vorlage Cashgames) mit einer fehlerhaften Zeile
+  await sidebar.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Import', exact: true }).click();
+  await page.getByRole('heading', { level: 1, name: 'Import' }).waitFor();
+  const csv =
+    'Datum;Konto;Small Blind;Big Blind;Buy-in;Cashout;ID\n' +
+    '01.12.2026;bwin;0,05;0,10;10,00;12,00;E2E-1\n' +
+    '02.12.2026;Unbekannt;0,05;0,10;10,00;12,00;E2E-2\n';
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'cash.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv),
+  });
+  await page.getByText('teilweise importiert').first().waitFor();
+  await page.getByText(/1 neu · 1 Fehler/).waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/11-import-desktop.png`, fullPage: true });
+  await page.getByRole('tab', { name: 'Fehler (1)' }).click();
+  await page.getByText('Konto „Unbekannt“ existiert nicht').waitFor();
+  await page.getByRole('button', { name: 'Ignorieren' }).click();
+  await page.getByText('Keine offenen Fehler').waitFor();
+  await page.getByRole('tab', { name: 'Dateien' }).click();
+  await page.getByText('cash.csv').waitFor();
+  step('Import: CSV hochgeladen, Fehlerzeile gemeldet und ignoriert');
+
+  await sidebar.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Windows-Import-Agent' }).click();
+  await page.getByRole('button', { name: 'Gerätezugang' }).click();
+  await dlg.getByRole('button', { name: 'Anlegen' }).click();
+  const token = await dlg.locator('code.secret').textContent();
+  assert.match(token ?? '', /^pt_/);
+  await dlg.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByText('noch nie verwendet').waitFor();
+  const ping = await fetch(`${base}/api/agent/ping`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(ping.status, 200);
+  step('Gerätezugang für den Windows-Agenten angelegt und gültig');
+
   await sidebar.getByRole('link', { name: 'Dashboard' }).click();
   await page.getByText('Letzte Sessions').waitFor();
   if (shots) await page.screenshot({ path: `${shots}/08-dashboard-daten.png`, fullPage: true });
@@ -208,7 +247,14 @@ try {
   assert.equal(overflow, false, 'horizontales Scrollen auf dem Smartphone');
   step('Mobile Navigation (Bottom-Bar + „Mehr“), kein horizontales Scrollen');
 
-  for (const path of ['/', '/sessions', '/bankroll', '/statistiken?view=tournaments']) {
+  for (const path of [
+    '/',
+    '/sessions',
+    '/bankroll',
+    '/statistiken?view=tournaments',
+    '/einstellungen/import?tab=dateien',
+    '/einstellungen/agent',
+  ]) {
     await m.goto(base + path);
     await m.waitForLoadState('networkidle');
     const o = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

@@ -11,9 +11,9 @@ import { formatDateTime } from '../format';
 const SECTIONS: { label: string; to?: string; milestone?: string }[] = [
   { label: 'Benutzerkonto', to: '/einstellungen/konto' },
   { label: 'Pokerplattformen', to: '/einstellungen/plattformen' },
-  { label: 'Importverwaltung', milestone: 'M10' },
-  { label: 'Importfehler', milestone: 'M10' },
-  { label: 'Windows-Import-Agent', milestone: 'M11' },
+  { label: 'Import', to: '/einstellungen/import' },
+  { label: 'Importfehler & Konflikte', to: '/einstellungen/import?tab=fehler' },
+  { label: 'Windows-Import-Agent', to: '/einstellungen/agent' },
   { label: 'Backup & Wiederherstellung', milestone: 'M12' },
   { label: 'Datenexport (XLSX)', milestone: 'M14' },
 ];

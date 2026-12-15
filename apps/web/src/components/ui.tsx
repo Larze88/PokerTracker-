@@ -25,14 +25,24 @@ export function Card({
   title,
   children,
   className,
+  actions,
 }: {
   title?: string;
   children: ReactNode;
   className?: string;
+  actions?: ReactNode;
 }) {
   return (
     <section className={`card ${className ?? ''}`}>
-      {title && <h2>{title}</h2>}
+      {title &&
+        (actions ? (
+          <div className="card-head">
+            <h2>{title}</h2>
+            {actions}
+          </div>
+        ) : (
+          <h2>{title}</h2>
+        ))}
       {children}
     </section>
   );

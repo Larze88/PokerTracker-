@@ -20,9 +20,21 @@ export class ApiError extends Error {
 /** Wird ausgelöst, wenn der Server eine Anfrage wegen fehlender Anmeldung ablehnt. */
 export const UNAUTHENTICATED_EVENT = 'pt:unauthenticated';
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** Lädt eine Datei unverändert (Rohbytes) hoch. */
+export function uploadFile<T>(path: string, file: File): Promise<T> {
+  return api<T>(path, {
+    method: 'POST',
+    raw: file,
+    headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+  });
+}
+
+export async function api<T>(
+  path: string,
+  init: { method?: string; body?: unknown; raw?: Blob; headers?: Record<string, string> } = {},
+): Promise<T> {
   const method = init.method ?? 'GET';
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...init.headers };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
@@ -32,7 +44,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       method,
       headers,
       credentials: 'same-origin',
-      ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      ...(init.raw !== undefined
+        ? { body: init.raw }
+        : init.body !== undefined
+          ? { body: JSON.stringify(init.body) }
+          : {}),
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Server nicht erreichbar. Besteht eine Verbindung (Tailscale)?');

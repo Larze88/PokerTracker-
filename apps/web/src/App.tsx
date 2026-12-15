@@ -10,6 +10,8 @@ import { GoalsPage } from './pages/GoalsPage';
 import { PlatformsPage } from './pages/PlatformsPage';
 import { SessionDetailPage, SessionsPage } from './pages/SessionsPage';
 import { StatsPage } from './pages/StatsPage';
+import { ImportPage } from './pages/ImportPage';
+import { AgentPage } from './pages/AgentPage';
 import { EinstellungenPage, KontoPage } from './pages/SettingsPages';
 
 function AuthGate() {
@@ -46,6 +48,8 @@ const router = createBrowserRouter([
       { path: 'einstellungen', element: <EinstellungenPage /> },
       { path: 'einstellungen/konto', element: <KontoPage /> },
       { path: 'einstellungen/plattformen', element: <PlatformsPage /> },
+      { path: 'einstellungen/import', element: <ImportPage /> },
+      { path: 'einstellungen/agent', element: <AgentPage /> },
       { path: 'mehr', element: <MehrPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

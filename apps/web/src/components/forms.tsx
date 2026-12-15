@@ -113,11 +113,12 @@ export function TextArea(props: {
   value: string;
   onChange: (v: string) => void;
   error?: string | undefined;
+  hint?: string;
   rows?: number;
 }) {
   const id = useId();
   return (
-    <FormRow label={props.label} error={props.error} htmlFor={id}>
+    <FormRow label={props.label} error={props.error} hint={props.hint} htmlFor={id}>
       <textarea
         id={id}
         rows={props.rows ?? 3}
