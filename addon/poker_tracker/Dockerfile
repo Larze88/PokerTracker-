@@ -19,7 +19,8 @@ ENV NODE_ENV=production \
     POKER_DATA_DIR=/data \
     POKER_HOST=0.0.0.0 \
     POKER_PORT=8080 \
-    POKER_RESET_PASSWORD_FILE=/config/reset-password
+    POKER_RESET_PASSWORD_FILE=/config/reset-password \
+    POKER_RESTORE_DIR=/config/restore
 
 # -g: Signale an die ganze Prozessgruppe (Node + tailscaled) weiterleiten
 ENTRYPOINT ["/sbin/tini", "-g", "--"]

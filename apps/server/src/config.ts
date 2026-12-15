@@ -8,6 +8,8 @@ export interface AppConfig {
   dataDir: string;
   dbFile: string;
   backupDir: string;
+  /** Notfall-Wiederherstellung: eine hier abgelegte Backup-Datei wird beim Start eingespielt. */
+  restoreDir: string;
   /** Liegt diese Datei vor, startet die App im Passwort-Reset-Modus. */
   resetPasswordFile: string;
   migrationsDir: string;
@@ -56,6 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dataDir,
     dbFile: join(dataDir, 'db', 'poker.db'),
     backupDir: join(dataDir, 'backups'),
+    restoreDir: resolve(env.POKER_RESTORE_DIR ?? join(dataDir, 'restore')),
     resetPasswordFile: resolve(env.POKER_RESET_PASSWORD_FILE ?? join(dataDir, 'reset-password')),
     // Gleiche relative Lage in src/ (Entwicklung) und dist/ (Add-on)
     migrationsDir: resolve(env.POKER_MIGRATIONS_DIR ?? join(here, '..', 'migrations')),

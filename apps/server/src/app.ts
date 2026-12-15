@@ -22,6 +22,9 @@ import { StatsService } from './modules/stats/service.js';
 import { registerImportRoutes } from './modules/import/routes.js';
 import { ImportService } from './modules/import/service.js';
 import { TokenService } from './modules/tokens/service.js';
+import { BackupService } from './modules/backup/service.js';
+import { registerBackupRoutes } from './modules/backup/routes.js';
+import { loadMigrations } from './db/migrate.js';
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -33,7 +36,7 @@ export interface BuildAppOptions {
 export interface BuiltApp {
   app: FastifyInstance;
   auth: AuthService;
-  services: CoreServices & { imports: ImportService; tokens: TokenService };
+  services: CoreServices & { imports: ImportService; tokens: TokenService; backups: BackupService };
 }
 
 export async function buildApp({ config, db, logger, clock }: BuildAppOptions): Promise<BuiltApp> {
@@ -118,9 +121,21 @@ export async function buildApp({ config, db, logger, clock }: BuildAppOptions): 
   const sessions = new SessionService(db, svcOpts);
   const stats = new StatsService(db, sessions.games, bankroll, svcOpts);
   const imports = new ImportService(db, sessions, { ...svcOpts, dataDir: config.dataDir });
-  const services = { catalog, bankroll, sessions, stats, imports, tokens };
+  const backups = new BackupService(db, {
+    dataDir: config.dataDir,
+    backupDir: config.backupDir,
+    restoreDir: config.restoreDir,
+    appVersion: config.appVersion,
+    timezone: config.timezone,
+    migrations: loadMigrations(config.migrationsDir),
+    now: svcOpts.now,
+    logger: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m), error: (m) => app.log.error(m) },
+  });
+  app.addHook('onClose', async () => backups.stop());
+  const services = { catalog, bankroll, sessions, stats, imports, tokens, backups };
   registerCoreRoutes(app, services);
   registerImportRoutes(app, imports, tokens);
+  registerBackupRoutes(app, backups, config.backupDir);
 
   // Frontend (gebaute PWA) ausliefern, falls vorhanden
   const hasWeb = existsSync(join(config.webDistDir, 'index.html'));

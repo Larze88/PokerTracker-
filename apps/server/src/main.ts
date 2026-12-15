@@ -12,7 +12,7 @@ async function main(): Promise<void> {
   const db = openDatabase(config.dbFile);
 
   const result = await migrate(db, loadMigrations(config.migrationsDir), { backupDir: config.backupDir });
-  const { app } = await buildApp({ config, db });
+  const { app, services } = await buildApp({ config, db });
   if (recovered)
     app.log.warn('Datenbank fehlte – aus dem Snapshot des Home-Assistant-Backups wiederhergestellt.');
   if (result.backupFile) app.log.info(`Sicherung vor Migration: ${result.backupFile}`);
@@ -40,6 +40,7 @@ async function main(): Promise<void> {
   process.on('SIGINT', () => void shutdown('SIGINT'));
 
   await app.listen({ host: config.host, port: config.port });
+  services.backups.start();
 }
 
 main().catch((err) => {

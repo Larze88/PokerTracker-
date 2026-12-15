@@ -775,3 +775,57 @@ export interface NewApiToken extends ApiToken {
   /** Nur einmal sichtbar */
   token: string;
 }
+
+// ------------------------------------------------------------------ Backup
+
+export type BackupTrigger = 'scheduled' | 'manual' | 'pre_restore' | 'pre_migration' | 'uploaded';
+export const BACKUP_TRIGGER_LABEL: Record<BackupTrigger, string> = {
+  scheduled: 'täglich',
+  manual: 'manuell',
+  pre_restore: 'vor Wiederherstellung',
+  pre_migration: 'vor Update',
+  uploaded: 'hochgeladen',
+};
+
+export interface BackupInfo {
+  id: number;
+  trigger: BackupTrigger;
+  status: 'running' | 'ok' | 'failed';
+  startedAt: string;
+  finishedAt: string | null;
+  fileName: string | null;
+  sizeBytes: number | null;
+  sha256: string | null;
+  verifiedAt: string | null;
+  pickedUpAt: string | null;
+  errorMessage: string | null;
+}
+
+export const backupSettingsSchema = z.object({
+  dailyTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit im Format HH:MM'),
+  retentionDays: z.coerce.number().int().min(7, 'Mindestens 7 Tage').max(365, 'Höchstens 365 Tage'),
+});
+export type BackupSettings = z.infer<typeof backupSettingsSchema>;
+
+export interface BackupOverview {
+  items: BackupInfo[];
+  settings: BackupSettings;
+  busy: boolean;
+  nextRunAt: string | null;
+  totalBytes: number;
+  /** Ordner für die Notfall-Wiederherstellung beim Start (im Add-on: /addon_configs/…/restore) */
+  restoreDirHint: string;
+  lastRestore: { at: string; source: string; backupCreatedAt: string } | null;
+}
+
+export const restoreConfirmSchema = z.object({
+  confirm: z.literal('WIEDERHERSTELLEN', { error: 'Bitte zur Bestätigung WIEDERHERSTELLEN eingeben' }),
+});
+
+export interface RestoreResult {
+  restoredFrom: string;
+  backupCreatedAt: string;
+  preRestoreBackup: string;
+  schemaVersionBefore: number;
+  importOriginals: number;
+}
