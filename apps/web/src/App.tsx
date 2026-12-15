@@ -3,15 +3,13 @@ import { useAuthStatus } from './auth/useAuth';
 import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
-import {
-  BankrollPage,
-  DashboardPage,
-  HandanalysePage,
-  MehrPage,
-  SessionsPage,
-  StatistikenPage,
-  ZielePage,
-} from './pages/sections';
+import { HandanalysePage, MehrPage } from './pages/sections';
+import { BankrollPage } from './pages/BankrollPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { GoalsPage } from './pages/GoalsPage';
+import { PlatformsPage } from './pages/PlatformsPage';
+import { SessionDetailPage, SessionsPage } from './pages/SessionsPage';
+import { StatsPage } from './pages/StatsPage';
 import { EinstellungenPage, KontoPage } from './pages/SettingsPages';
 
 function AuthGate() {
@@ -40,12 +38,14 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'sessions', element: <SessionsPage /> },
+      { path: 'sessions/:id', element: <SessionDetailPage /> },
       { path: 'bankroll', element: <BankrollPage /> },
-      { path: 'statistiken', element: <StatistikenPage /> },
+      { path: 'statistiken', element: <StatsPage /> },
       { path: 'handanalyse', element: <HandanalysePage /> },
-      { path: 'ziele', element: <ZielePage /> },
+      { path: 'ziele', element: <GoalsPage /> },
       { path: 'einstellungen', element: <EinstellungenPage /> },
       { path: 'einstellungen/konto', element: <KontoPage /> },
+      { path: 'einstellungen/plattformen', element: <PlatformsPage /> },
       { path: 'mehr', element: <MehrPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

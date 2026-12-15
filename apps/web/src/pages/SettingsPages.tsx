@@ -10,7 +10,7 @@ import { formatDateTime } from '../format';
 
 const SECTIONS: { label: string; to?: string; milestone?: string }[] = [
   { label: 'Benutzerkonto', to: '/einstellungen/konto' },
-  { label: 'Pokerplattformen', milestone: 'M5' },
+  { label: 'Pokerplattformen', to: '/einstellungen/plattformen' },
   { label: 'Importverwaltung', milestone: 'M10' },
   { label: 'Importfehler', milestone: 'M10' },
   { label: 'Windows-Import-Agent', milestone: 'M11' },

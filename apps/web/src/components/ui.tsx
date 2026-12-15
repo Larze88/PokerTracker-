@@ -113,3 +113,54 @@ export function Field(props: {
     </div>
   );
 }
+
+/** Geldbetrag mit Gewinn-/Verlustfarbe */
+export function Money({
+  cents,
+  signed,
+  plain,
+}: {
+  cents: number | null | undefined;
+  signed?: boolean;
+  plain?: boolean;
+}) {
+  if (cents === null || cents === undefined) return <span className="muted">–</span>;
+  const text = new Intl.NumberFormat('de-DE', {
+    style: 'currency',
+    currency: 'EUR',
+    signDisplay: signed ? 'exceptZero' : 'auto',
+  }).format(cents / 100);
+  return <span className={`num ${plain ? '' : cents > 0 ? 'profit' : cents < 0 ? 'loss' : ''}`}>{text}</span>;
+}
+
+/** Hinweis zur Stichprobengröße */
+export function SampleHint({ hint }: { hint: string | null | undefined }) {
+  if (!hint) return null;
+  return <div className="kpi-hint warn-text">{hint}</div>;
+}
+
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  tabs,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  tabs: { value: T; label: string }[];
+}) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          role="tab"
+          aria-selected={value === t.value}
+          className={value === t.value ? 'active' : ''}
+          onClick={() => onChange(t.value)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}

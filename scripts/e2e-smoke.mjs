@@ -91,6 +91,90 @@ try {
   await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
   step('Logout und Login');
 
+  // ---------- Fachlicher Ablauf: Plattform → Konto → Buchung → Cashgame → Turnier → Auswertung ----------
+  const dlg = page.getByRole('dialog');
+  await sidebar.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Pokerplattformen' }).click();
+  await page.getByRole('button', { name: 'Plattform' }).click();
+  await dlg.getByLabel('Name').fill('bwin');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByText('0 Verwendungen').waitFor();
+  step('Plattform angelegt');
+
+  await sidebar.getByRole('link', { name: 'Bankroll' }).click();
+  await page.getByRole('button', { name: 'Erstes Konto anlegen' }).click();
+  await dlg.getByLabel('Name').fill('bwin');
+  await dlg.getByLabel('Plattform').selectOption({ label: 'bwin' });
+  await dlg.getByLabel('Anfangsbestand (€)').fill('100');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await dlg.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Buchung' }).click();
+  await dlg.getByLabel('Betrag (€)').fill('50');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await dlg.waitFor({ state: 'detached' });
+  await page.getByRole('cell', { name: 'Einzahlung' }).waitFor();
+  step('Konto und Einzahlung erfasst');
+
+  await sidebar.getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByRole('button', { name: 'Spiel erfassen' }).click();
+  await dlg.getByLabel('Buy-in gesamt (€)').fill('10');
+  await dlg.getByLabel('Cashout / Endstand (€)').fill('25,50');
+  await dlg.getByText('+15,50').waitFor();
+  await dlg.getByLabel('Hände').fill('120');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByText('Cashgame NL10').waitFor();
+  step('Cashgame erfasst (Ergebnisvorschau + Session-Ansicht)');
+
+  await page.getByRole('button', { name: 'Spiel', exact: true }).click();
+  await dlg.getByRole('radio', { name: /Turnier/ }).click();
+  await dlg.getByLabel('Turniername').fill('Sunday Test');
+  await dlg.getByLabel('Buy-in ohne Gebühr (€)').fill('10');
+  await dlg.getByLabel('Gebühr (€)', { exact: true }).fill('1');
+  await dlg.getByLabel('Platzierung').fill('3');
+  await dlg.getByLabel('Preisgeld (€)').fill('40');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByText('Sunday Test').waitFor();
+  await page.getByText('ITM').waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/05-session-desktop.png`, fullPage: true });
+  step('Turnier in derselben Session erfasst');
+
+  await sidebar.getByRole('link', { name: 'Bankroll' }).click();
+  await page
+    .getByText(/194,50\s€/)
+    .first()
+    .waitFor();
+  await page
+    .getByText(/\+44,50\s€/)
+    .first()
+    .waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/06-bankroll-desktop.png`, fullPage: true });
+  step('Bankroll: 100 + 50 Einzahlung + 15,50 Cash + 29 Turnier = 194,50 €; Nettogewinn +44,50 €');
+
+  await sidebar.getByRole('link', { name: 'Statistiken' }).click();
+  await page
+    .getByText(/\+44,50\s€/)
+    .first()
+    .waitFor();
+  await page.getByRole('tab', { name: 'Turniere' }).click();
+  await page.locator('.kpi-label', { hasText: 'ROI' }).waitFor();
+  await page
+    .getByText(/\+263,6\s%/)
+    .first()
+    .waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/07-statistik-desktop.png`, fullPage: true });
+  step('Statistik: Nettogewinn und ROI korrekt');
+
+  await sidebar.getByRole('link', { name: 'Ziele' }).click();
+  await page.getByRole('button', { name: 'Ziel', exact: true }).click();
+  await dlg.getByLabel('Titel').fill('Spielzeit');
+  await dlg.getByLabel('Ziel (Stunden)').fill('10');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByText('von 10:00 h').waitFor();
+  step('Ziel angelegt');
+  await sidebar.getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByText('Letzte Sessions').waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/08-dashboard-daten.png`, fullPage: true });
+
   const manifest = await (await page.request.get(`${base}/manifest.webmanifest`)).json();
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.lang, 'de');
@@ -123,6 +207,24 @@ try {
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(overflow, false, 'horizontales Scrollen auf dem Smartphone');
   step('Mobile Navigation (Bottom-Bar + „Mehr“), kein horizontales Scrollen');
+
+  for (const path of ['/', '/sessions', '/bankroll', '/statistiken?view=tournaments']) {
+    await m.goto(base + path);
+    await m.waitForLoadState('networkidle');
+    const o = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(o, false, `horizontales Scrollen auf ${path}`);
+  }
+  await m.goto(base + '/sessions');
+  await m
+    .getByRole('link', { name: /Sunday Test|NL10/ })
+    .first()
+    .click();
+  await m.getByText('Cashgame NL10').waitFor();
+  if (shots) await m.screenshot({ path: `${shots}/09-session-mobil.png`, fullPage: true });
+  await m.getByRole('button', { name: 'Cashgame bearbeiten' }).click();
+  await m.getByRole('dialog').getByLabel('Cashout / Endstand (€)').waitFor();
+  if (shots) await m.screenshot({ path: `${shots}/10-dialog-mobil.png` });
+  step('Mobil: Fachseiten ohne horizontales Scrollen, Dialog als Vollbild');
 
   console.log('\nAlle E2E-Prüfungen bestanden.');
 } catch (err) {
