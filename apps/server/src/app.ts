@@ -25,6 +25,8 @@ import { TokenService } from './modules/tokens/service.js';
 import { BackupService } from './modules/backup/service.js';
 import { registerBackupRoutes } from './modules/backup/routes.js';
 import { loadMigrations } from './db/migrate.js';
+import { ExportService } from './modules/export/xlsx.js';
+import { contentDisposition } from './modules/import/routes.js';
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -136,6 +138,14 @@ export async function buildApp({ config, db, logger, clock }: BuildAppOptions): 
   registerCoreRoutes(app, services);
   registerImportRoutes(app, imports, tokens);
   registerBackupRoutes(app, backups, config.backupDir);
+  const exporter = new ExportService(db, bankroll, sessions, { ...svcOpts, appVersion: config.appVersion });
+  app.get('/api/export/xlsx', async (req, reply) => {
+    const body = await exporter.workbook(req.query);
+    return reply
+      .header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('Content-Disposition', contentDisposition(exporter.fileName(req.query)))
+      .send(body);
+  });
 
   // Frontend (gebaute PWA) ausliefern, falls vorhanden
   const hasWeb = existsSync(join(config.webDistDir, 'index.html'));
