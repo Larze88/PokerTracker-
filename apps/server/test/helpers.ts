@@ -9,6 +9,8 @@ import { loadMigrations, migrate } from '../src/db/migrate.js';
 import type { AuthService } from '../src/modules/auth/service.js';
 
 export const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations');
+/** Höchste vorhandene Migrationsversion – Tests bleiben bei neuen Migrationen gültig. */
+export const LATEST_SCHEMA = Math.max(...loadMigrations(MIGRATIONS_DIR).map((m) => m.version));
 
 export function tempDir(prefix = 'poker-test-'): string {
   return mkdtempSync(join(tmpdir(), prefix));

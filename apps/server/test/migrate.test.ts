@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db/connection.js';
 import { currentSchemaVersion, loadMigrations, migrate } from '../src/db/migrate.js';
-import { MIGRATIONS_DIR, removeDir, tempDir } from './helpers.js';
+import { LATEST_SCHEMA, MIGRATIONS_DIR, removeDir, tempDir } from './helpers.js';
 
 const dirs: string[] = [];
 const newDir = () => {
@@ -17,8 +17,8 @@ describe('Migrationen', () => {
   it('legen das Basisschema inkl. Stammdaten an', async () => {
     const db = openDatabase(':memory:');
     const result = await migrate(db, loadMigrations(MIGRATIONS_DIR));
-    expect(result.applied).toEqual([1]);
-    expect(currentSchemaVersion(db)).toBe(1);
+    expect(result.applied).toEqual(Array.from({ length: LATEST_SCHEMA }, (_, i) => i + 1));
+    expect(currentSchemaVersion(db)).toBe(LATEST_SCHEMA);
     const variants = db.prepare('SELECT code FROM poker_variants ORDER BY sort_order').all();
     expect(variants).toEqual([{ code: 'NLH' }, { code: 'PLO' }]);
     const formats = db.prepare('SELECT code, category FROM game_formats ORDER BY sort_order').all();

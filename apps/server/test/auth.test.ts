@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DAY, MINUTE } from '../src/lib/time.js';
 import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS } from '../src/modules/auth/service.js';
-import { createTestApp, login, removeDir, sessionCookie, setupUser, USER, type TestApp } from './helpers.js';
+import { createTestApp, LATEST_SCHEMA, login, removeDir, sessionCookie, setupUser, USER, type TestApp } from './helpers.js';
 
 let t: TestApp;
 beforeEach(async () => {
@@ -172,7 +172,7 @@ describe('Geschützte Endpunkte, CSRF und Herkunft', () => {
     expect(res.json().error.code).toBe('UNAUTHENTICATED');
     const ok = await t.app.inject({ method: 'GET', url: '/api/system/info', headers: { cookie } });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toMatchObject({ schemaVersion: 1, timezone: 'Europe/Berlin' });
+    expect(ok.json()).toMatchObject({ schemaVersion: LATEST_SCHEMA, timezone: 'Europe/Berlin' });
   });
 
   it('ignorieren manipulierte Cookies', async () => {

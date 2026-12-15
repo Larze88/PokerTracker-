@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db/connection.js';
 import { currentSchemaVersion, loadMigrations, migrate } from '../src/db/migrate.js';
 import { recoverFromSnapshotIfNeeded, snapshotPath } from '../src/db/snapshot-recovery.js';
-import { MIGRATIONS_DIR, removeDir, tempDir } from './helpers.js';
+import { LATEST_SCHEMA, MIGRATIONS_DIR, removeDir, tempDir } from './helpers.js';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach(removeDir));
@@ -32,7 +32,7 @@ describe('HA-Backup-Snapshot', () => {
     expect(recoverFromSnapshotIfNeeded(dbFile)).toBe(true);
 
     const restored = openDatabase(dbFile);
-    expect(currentSchemaVersion(restored)).toBe(1);
+    expect(currentSchemaVersion(restored)).toBe(LATEST_SCHEMA);
     expect(restored.prepare("SELECT value_json FROM app_settings WHERE key = 'test'").get()).toEqual({
       value_json: '42',
     });
