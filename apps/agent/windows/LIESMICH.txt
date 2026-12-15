@@ -1,0 +1,27 @@
+Poker-Tracker – Windows-Import-Agent
+===================================
+
+Was macht der Agent?
+- Er überwacht die von dir gewählten Ordner und lädt neue oder geänderte Dateien (z. B. Hand-Historien
+  oder CSV/XLSX-Exporte) an deinen Poker-Tracker auf dem Raspberry Pi hoch – erst, wenn eine Datei
+  5 Minuten unverändert ist (solange ein Spiel läuft, wartet er).
+- Er kopiert die täglichen, geprüften Backups in einen Ordner deiner Wahl, z. B. in OneDrive.
+  OneDrive lädt sie dann selbst in die Cloud. Kopien älter als 30 Tage werden entfernt (die neueste bleibt).
+
+Was macht er NICHT?
+- Keine Anmeldung bei Pokerseiten, keine Passwörter, keine Steuerung von Programmen,
+  kein HUD, kein Eingriff in laufende Spiele. Er liest nur Dateien.
+
+Installation
+1. In der App: Einstellungen → Windows-Import-Agent → „Gerätezugang“ anlegen, Schlüssel kopieren.
+2. Diesen Ordner entpacken, „installieren.cmd“ doppelklicken.
+   (Windows SmartScreen kann warnen, weil die Datei nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.)
+3. Fragen beantworten: App-Adresse (https://…ts.net), Schlüssel, Ordner, Backup-Ordner.
+4. Fertig – Status unter http://127.0.0.1:47823/
+
+Ändern:     "%LOCALAPPDATA%\Programs\PokerTracker-Agent\poker-agent.exe" setup
+Testlauf:   "%LOCALAPPDATA%\Programs\PokerTracker-Agent\poker-agent.exe" once
+Entfernen:  deinstallieren.cmd   (mit „deinstallieren.cmd -Alles“ auch Einstellungen löschen)
+
+Einstellungen: %APPDATA%\PokerTracker-Agent\config.json (der Schlüssel liegt verschlüsselt in token.dat)
+Protokoll:     %APPDATA%\PokerTracker-Agent\agent.log

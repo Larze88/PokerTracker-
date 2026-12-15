@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  // Die Integrationstests starten den echten Server – dessen globale Deklarationen gehören dazu
+  "include": ["src", "test", "vitest.config.ts", "../server/src/globals.d.ts"]
+}

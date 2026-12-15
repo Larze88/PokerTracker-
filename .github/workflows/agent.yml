@@ -1,0 +1,40 @@
+name: Windows-Agent
+
+on:
+  push:
+    paths: ['apps/agent/**', '.github/workflows/agent.yml', 'package-lock.json']
+  workflow_dispatch:
+
+jobs:
+  agent-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tests (inkl. DPAPI)
+        run: npx vitest run --root apps/agent
+      - name: Bündeln
+        run: npm run build -w @poker/agent
+      - name: EXE erzeugen (Node Single Executable Application)
+        shell: pwsh
+        working-directory: apps/agent
+        run: |
+          '{"main":"dist/poker-agent.cjs","output":"dist/sea-prep.blob","disableExperimentalSEAWarning":true}' | Set-Content sea-config.json
+          node --experimental-sea-config sea-config.json
+          Copy-Item (Get-Command node).Source dist/poker-agent.exe
+          npx --yes postject@1.0.0-alpha.6 dist/poker-agent.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+          ./dist/poker-agent.exe version
+      - name: Paket zusammenstellen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item apps/agent/dist/poker-agent.exe, apps/agent/windows/* pkg/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: poker-tracker-agent-windows
+          path: pkg/
+          retention-days: 90

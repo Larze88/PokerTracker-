@@ -1,0 +1,17 @@
+{
+  "name": "@poker/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows-Import-Agent: lädt Dateien aus lokalen Ordnern hoch und kopiert Backups nach OneDrive",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "esbuild": "^0.28.2",
+    "vitest": "^5.1.2"
+  }
+}
