@@ -115,6 +115,6 @@ export async function apiClient(t: TestApp): Promise<Call> {
       headers: { cookie, 'x-csrf-token': csrf },
       ...(payload !== undefined ? { payload: payload as object } : {}),
     });
-    return { status: res.statusCode, body: res.body ? res.json() : null };
+    return { status: res.statusCode, body: res.body ? res.json() : (null as never) };
   };
 }
