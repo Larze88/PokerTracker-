@@ -290,6 +290,17 @@ try {
   await m.getByRole('dialog').getByLabel('Cashout / Endstand (€)').waitFor();
   if (shots) await m.screenshot({ path: `${shots}/10-dialog-mobil.png` });
   step('Mobil: Fachseiten ohne horizontales Scrollen, Dialog als Vollbild');
+  if (shots) {
+    for (const [path, name] of [
+      ['/einstellungen/import', '13-import-mobil'],
+      ['/einstellungen/backup', '14-backup-mobil'],
+      ['/einstellungen/agent', '15-agent-mobil'],
+    ]) {
+      await m.goto(base + path);
+      await m.waitForLoadState('networkidle');
+      await m.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+    }
+  }
 
   console.log('\nAlle E2E-Prüfungen bestanden.');
 } catch (err) {

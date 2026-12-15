@@ -1,119 +1,175 @@
-# Installation auf dem Raspberry Pi (Probelauf, Version 0.1)
+# Installation und Betrieb (Version 0.1)
 
-Diese Anleitung gilt für den **Deployment-Probelauf (Meilenstein M2)**: Das Add-on enthält Login, Einstellungen
-und die leere Oberfläche aller Bereiche. Ziel ist, die Plattform zu prüfen, bevor die Fachfunktionen kommen.
-Die vollständige Betriebsanleitung (Backup, Restore, Updates, Fehlerdiagnose) folgt in Meilenstein M17.
+Diese Anleitung führt durch Installation, Einrichtung, Windows-Agent, Backups, Updates und Fehlerdiagnose.
+Home Assistant und Life-OS werden dabei nicht verändert: Der Poker-Tracker läuft als eigenes lokales Add-on mit
+eigenem Container, eigenem Datenordner, eigener Datenbank und eigenem Tailscale-Knoten – auch neben dem bereits
+installierten Tailscale-Add-on.
 
-Home Assistant und Life-OS werden dabei nicht verändert. Das Add-on läuft in einem eigenen Container mit eigenem
-Datenordner und eigenem Tailscale-Knoten – auch neben dem bereits installierten Tailscale-Add-on.
+Die Prüfliste zum Durchtesten steht in [abnahmetest.md](abnahmetest.md).
 
-## 0. Voraussetzungen prüfen (einmalig, 2 Minuten)
+---
 
-1. **Architektur:** Home Assistant → *Einstellungen → System → Reparaturen → ⋮ (oben rechts) → Systeminformationen*.
-   Unter „Home Assistant Supervisor“ muss bei **Architektur** `aarch64` stehen.
-   Steht dort `armv7`, bitte melden – dann zeigt der Add-on-Store das Add-on als „nicht verfügbar“ an.
-2. **Samba-Freigabe:** Das Samba-Add-on (oder das Terminal-/SSH-Add-on) ist installiert. Laut deiner Antwort ist das
-   für Life-OS bereits so eingerichtet.
-3. **Tailscale-Admin** (<https://login.tailscale.com/admin/dns>): **MagicDNS** und **HTTPS Certificates** aktiviert.
-   Falls dein bestehendes Tailscale-Add-on bereits HTTPS nutzt, ist das schon der Fall.
+## 1. Voraussetzungen (einmalig)
 
-## 1. Add-on-Paket besorgen
+1. **Architektur:** Home Assistant → _Einstellungen → System → Reparaturen → ⋮ → Systeminformationen_. Bei
+   **Architektur** muss `aarch64` stehen (bei `armv7` bitte melden – dann ist das Add-on „nicht verfügbar“).
+2. **Samba-Add-on** (oder Terminal/SSH) ist installiert – für Life-OS bereits vorhanden.
+3. **Tailscale-Admin** (<https://login.tailscale.com/admin/dns>): **MagicDNS** und **HTTPS Certificates** aktiv.
 
-Variante A – aus GitHub (empfohlen):
+## 2. Add-on installieren
 
-1. Im Repository auf **Actions** → letzter erfolgreicher Lauf von „CI“ auf dem Entwicklungs-Branch.
-2. Unten bei *Artifacts* **poker_tracker-addon** herunterladen und entpacken. Darin liegt der Ordner `poker_tracker`.
+1. Add-on-Paket besorgen: GitHub → **Actions** → letzter grüner Lauf „CI“ → Artefakt **poker_tracker-addon**
+   herunterladen und entpacken (Ordner `poker_tracker`). Alternativ selbst bauen: `npm ci && npm run build:addon`
+   → `dist-addon/poker_tracker/`.
+2. Im Windows-Explorer `\\<IP-des-Pi>\addons` öffnen und den Ordner **`poker_tracker`** hineinkopieren
+   (`\\<IP>\addons\poker_tracker\config.yaml` muss existieren).
+3. Home Assistant → _Einstellungen → Add-ons → Add-on-Store_ → **⋮ → Nach Updates suchen**. Unter
+   **Lokale Add-ons** erscheint **Poker-Tracker** → **Installieren** (beim ersten Mal einige Minuten).
+4. Reiter **Info**: **Watchdog** einschalten → **Starten**.
 
-Variante B – selbst bauen (Node.js 24 auf dem PC):
+## 3. Tailscale verbinden (einmalig)
 
-```
-npm ci
-npm run build:addon
-```
+1. Reiter **Protokoll**: Nach einigen Sekunden steht dort `To authenticate, visit: https://login.tailscale.com/a/…`.
+2. Link öffnen und den neuen Knoten **poker** dem Tailnet hinzufügen.
+3. Tailscale-Admin → _Machines_ → **poker** → ⋯ → **Disable key expiry**.
+4. Im Protokoll erscheint `Poker-Tracker erreichbar unter: https://poker.<tailnet>.ts.net`.
 
-Ergebnis: `dist-addon/poker_tracker/`.
+## 4. Ersteinrichtung
 
-## 2. Auf den Pi kopieren
+1. Adresse aus Schritt 3 öffnen.
+2. Den **Einrichtungscode** aus dem Protokoll (`Einrichtungscode = XXXX-XXXX`) eingeben, Benutzername und Passwort
+   (mindestens 12 Zeichen) festlegen.
+3. Als App installieren: Android/Chrome _⋮ → App installieren_; iPhone/Safari _Teilen → Zum Home-Bildschirm_;
+   Windows/Edge/Chrome Symbol „App installieren“ in der Adressleiste. (Nur über die `https://…ts.net`-Adresse.)
 
-1. Im Windows-Explorer `\\<IP-des-Pi>\addons` öffnen (Samba-Freigabe).
-2. Den Ordner **`poker_tracker`** dort hineinkopieren, sodass `\\<IP>\addons\poker_tracker\config.yaml` existiert.
+## 5. Erste Schritte in der App
 
-## 3. Installieren und starten
+1. _Einstellungen → Pokerplattformen_: z. B. „bwin“ (Online), „Casino …“ (Live), „Homegame“.
+2. _Bankroll → Konto_: je Plattform/Geldort ein Konto mit **Anfangsbestand** und Stichtag.
+3. Einzahlungen/Auszahlungen als _Buchung_, Geldbewegungen zwischen eigenen Konten als _Transfer_.
+4. _Spiel erfassen_ (Dashboard oder Sessions): Cashgames und Turniere; Spiele desselben Abends gehören zu einer
+   Session.
+5. Optional: _Bankroll → Warnschwellen_, _Ziele_.
+6. Kontostand abgleichen (Waage-Symbol am Konto): echten Kontostand eintragen – Differenzen werden angezeigt und
+   auf Wunsch als begründete Korrektur gebucht.
 
-1. Home Assistant → *Einstellungen → Add-ons → Add-on-Store*.
-2. Oben rechts **⋮ → Nach Updates suchen**. Unter **Lokale Add-ons** erscheint **Poker-Tracker**.
-3. Öffnen → **Installieren**. Der Pi baut das Image (lädt das Node-Image und die Abhängigkeiten, nichts wird
-   kompiliert; beim ersten Mal einige Minuten).
-4. Reiter **Info**: „Watchdog“ einschalten, „Beim Start ausführen“ ist bereits aktiv. **Starten**.
+Begriffe und Rechenregeln: [04-finanzkonzept.md](04-finanzkonzept.md).
 
-## 4. Tailscale verbinden (einmalig)
+## 6. Import
 
-1. Reiter **Protokoll** öffnen. Dort steht nach einigen Sekunden:
-   `To authenticate, visit: https://login.tailscale.com/a/…`
-2. Den Link öffnen und den neuen Knoten **poker** deinem Tailnet hinzufügen.
-3. Im Tailscale-Admin unter *Machines* beim Knoten **poker** → ⋯ → **Disable key expiry**.
-4. Im Protokoll erscheint: `Poker-Tracker erreichbar unter: https://poker.<dein-tailnet>.ts.net`
+_Einstellungen → Import_: Dateien hochladen (auch mehrere, per Ziehen), Tabellen aus Excel einfügen, Vorlagen
+herunterladen. Fehler und Konflikte stehen in eigenen Reitern; das Dashboard weist darauf hin.
+Spalten und Regeln: [import-vorlagen.md](import-vorlagen.md).
 
-Der Knoten ist vollständig getrennt von deinem vorhandenen Tailscale-Add-on (eigene Identität, eigener Zustand im
-Add-on-Datenordner). Beide laufen problemlos nebeneinander.
+## 7. Windows-Import-Agent (optional)
 
-## 5. Ersteinrichtung
+Der Agent lädt Dateien aus gewählten Ordnern automatisch hoch und kopiert die täglichen Backups in einen
+OneDrive-Ordner. Er liest nur Dateien – keine Anmeldung bei Pokerseiten, keine Steuerung von Programmen, kein
+Eingriff in laufende Spiele.
 
-1. Die Adresse aus Schritt 4 im Browser öffnen.
-2. Im Protokoll die Zeile `Einrichtungscode = XXXX-XXXX` suchen und den Code eingeben.
-3. Benutzername und Passwort (mindestens 12 Zeichen) festlegen → du landest im Dashboard.
+1. GitHub → **Actions** → Workflow **Windows-Agent** → Artefakt **poker-tracker-agent-windows** herunterladen und
+   entpacken.
+2. App: _Einstellungen → Windows-Import-Agent → Gerätezugang_. Berechtigungen „Dateien hochladen“ und
+   „Backups abholen“ → **Schlüssel kopieren** (wird nur einmal angezeigt).
+3. Auf dem PC **`installieren.cmd`** doppelklicken. SmartScreen-Warnung (Datei nicht signiert):
+   _Weitere Informationen → Trotzdem ausführen_. Keine Administratorrechte nötig.
+4. Fragen beantworten:
+   - Adresse: `https://poker.<tailnet>.ts.net` (Tailscale muss auf dem PC laufen)
+   - Schlüssel: aus Schritt 2 (Eingabe wird nicht angezeigt)
+   - Ordner: z. B. Exportordner deiner Tabellen oder Hand-Historien; mehrere mit `;` trennen
+   - Dateiendungen: Standard `.txt;.csv;.xlsx`
+   - Backup-Ordner: Vorschlag `…\OneDrive\Poker-Tracker-Backups`, `-` für keine Kopien
+5. Der Agent startet sofort und bei jeder Anmeldung (Aufgabenplanung „PokerTracker-Agent“, ohne Fenster).
+   Status: <http://127.0.0.1:47823/>
 
-## 6. Als App installieren (PWA)
+Verhalten: Eine Datei wird erst hochgeladen, wenn sie **5 Minuten unverändert** ist (schreibt ein Pokerprogramm
+noch hinein, wartet der Agent). Ist der Pi nicht erreichbar, wird automatisch später erneut versucht. Gleicher
+Inhalt wird nie doppelt gesendet. Backups werden nach dem Herunterladen per Prüfsumme kontrolliert; Kopien älter
+als 30 Tage löscht der Agent (die neueste bleibt immer).
 
-- **Android/Chrome:** Menü ⋮ → *App installieren*.
-- **iPhone/Safari:** Teilen-Symbol → *Zum Home-Bildschirm*.
-- **Windows/Chrome oder Edge:** Symbol „App installieren“ rechts in der Adressleiste.
+Der Schlüssel liegt mit Windows-Datenschutz (DPAPI) verschlüsselt in `%APPDATA%\PokerTracker-Agent\token.dat`,
+nie im Klartext in der Konfiguration. Einstellungen ändern: `poker-agent.exe setup`, Testlauf:
+`poker-agent.exe once`, Entfernen: `deinstallieren.cmd` (`-Alles` löscht auch die Einstellungen; den
+Gerätezugang zusätzlich in der App widerrufen).
 
-Das funktioniert nur über die `https://…ts.net`-Adresse.
+## 8. Backups
 
-## 7. Optional: Zugriff im Heimnetz ohne Tailscale
+_Einstellungen → Backup & Wiederherstellung_
 
-1. Add-on → Reiter **Konfiguration** → Abschnitt **Netzwerk**: beim Eintrag `8080/tcp` einen freien Port eintragen,
-   z. B. `8765` → Speichern → Add-on neu starten.
-2. Erreichbar unter `http://<IP-des-Pi>:8765` – auch ohne Internet. (Über HTTP keine PWA-Installation; die Daten sind
-   identisch, es ist nur ein anderer Zugangsweg.)
-3. Unter *Einstellungen → System* zeigt die App, ob die aktuelle Verbindung über HTTPS (Tailscale) oder HTTP (LAN)
-   läuft.
+- **Täglich** zur eingestellten Uhrzeit (Standard 03:30). War der Pi zu dieser Zeit aus, wird die Sicherung beim
+  nächsten Start nachgeholt. Eine manuelle Sicherung am selben Tag ersetzt die automatische.
+- Inhalt: Datenbank und alle Original-Importdateien. **Nicht** enthalten: Passwort, Anmeldesitzungen,
+  Gerätezugänge.
+- Jede Sicherung wird nach dem Schreiben vollständig entpackt und geprüft (Prüfsummen, Datenbank-Integrität).
+- Aufbewahrung: 30 Tage (einstellbar); die neueste geprüfte Sicherung wird nie automatisch gelöscht.
+- Ablage auf dem Pi im Add-on-Datenordner (`/data/backups`), zusätzlich über den Agenten in OneDrive.
+- Home-Assistant-Backups enthalten das Add-on ebenfalls (mit konsistentem Datenbank-Snapshot).
 
-## 8. Rückmeldung für den Probelauf
+### Wiederherstellen
 
-Bitte prüfen und kurz zurückmelden:
+1. In der Liste beim gewünschten Stand **↺ Wiederherstellen** – oder eine Backup-Datei (`.tar.gz`, z. B. aus
+   OneDrive) mit **Backup hochladen** einspielen.
+2. `WIEDERHERSTELLEN` eintippen und bestätigen.
+3. Vorher wird **automatisch eine Sicherung des aktuellen Stands** erstellt („vor Wiederherstellung“). Damit lässt
+   sich die Wiederherstellung rückgängig machen.
+4. Benutzerkonto, Anmeldung und Gerätezugänge bleiben unverändert.
 
-| # | Prüfpunkt | Ergebnis |
-|---|---|---|
-| 1 | Architektur ist `aarch64` | |
-| 2 | Add-on lässt sich installieren und starten | |
-| 3 | Tailscale-Link erscheint, Knoten `poker` ist im Tailnet | |
-| 4 | `https://poker.…ts.net` öffnet die Einrichtung mit gültigem Zertifikat (Schloss-Symbol) | |
-| 5 | Einrichtung und Login funktionieren, auch auf dem Smartphone | |
-| 6 | Nach **Neu starten** des Add-ons ist man weiterhin angemeldet (Daten bleiben erhalten) | |
-| 7 | PWA lässt sich auf dem Smartphone installieren | |
-| 8 | Optional: LAN-Port funktioniert | |
-| 9 | RAM-Verbrauch des Add-ons (Reiter Info, unten) | |
-| 10 | HA-Backup (*Einstellungen → System → Backups*) mit dem Add-on läuft ohne Fehler | |
-| 11 | Home Assistant und Life-OS laufen unverändert weiter | |
+### Notfall (App startet nicht oder neues Gerät)
 
-Falls etwas nicht klappt: die letzten ~30 Zeilen aus dem Reiter **Protokoll** schicken (enthält keine Passwörter;
-den Einrichtungscode kannst du schwärzen).
+1. Add-on (neu) installieren und Ersteinrichtung durchführen (neues Passwort).
+2. Über Samba **`addon_configs`** → Unterordner `…poker_tracker` → Ordner **`restore`** anlegen und die
+   Backup-Datei (`pokertracker-backup-….tar.gz`) hineinkopieren.
+3. Add-on neu starten. Nach etwa 30 Sekunden wird die Datei geprüft und eingespielt und anschließend in
+   `….erledigt-<Zeitpunkt>` umbenannt. Bei einem Fehler heißt sie `….fehler-<Zeitpunkt>`, daneben liegt eine
+   `.txt` mit dem Grund; die vorhandenen Daten bleiben dann unverändert.
 
-## Stoppen, Neustarten, Entfernen
+## 9. Export
 
-- Stoppen/Starten/Neu starten: Add-on-Seite → Buttons.
-- Entfernen: Add-on-Seite → **Deinstallieren**. Achtung: Dabei löscht Home Assistant den Datenordner des Add-ons.
-  Den Tailscale-Knoten `poker` danach im Tailscale-Admin entfernen.
+_Backup & Export → Datenexport (Excel)_: XLSX mit Übersicht, Konten, Cashgames, Turnieren und dem vollständigen
+Kontobuch – optional für einen Zeitraum. Beträge sind Zahlen (zum Weiterrechnen). Der Export ist für Auswertung
+und Archiv gedacht; zum Wiederherstellen dient das Backup.
 
-## Passwort vergessen
+## 10. Optional: Zugriff im Heimnetz ohne Tailscale
 
-Über die Samba-Freigabe **addon_configs** im Unterordner des Poker-Trackers (Name endet auf `poker_tracker`) eine
-leere Datei `reset-password` anlegen und das Add-on neu starten. Im Protokoll erscheint ein Einrichtungscode, mit dem
-ein neues Passwort gesetzt wird. Alle Geräte werden dabei abgemeldet, die Datei wird automatisch gelöscht.
+Add-on → _Konfiguration_ → _Netzwerk_: bei `8080/tcp` einen freien Port eintragen (z. B. `8765`) → Neustart.
+Erreichbar unter `http://<IP-des-Pi>:8765` (HTTP, daher keine PWA-Installation). _Einstellungen → System_ zeigt,
+welche Verbindung gerade genutzt wird.
 
-## Update auf eine neue Version
+## 11. Updates
 
-Neuen `poker_tracker`-Ordner über den alten kopieren → Add-on-Store → ⋮ → *Nach Updates suchen* → im Add-on
-**Aktualisieren**. Vor jeder Datenbankmigration erstellt die App automatisch eine Sicherung unter `backups/`.
+Neuen `poker_tracker`-Ordner über den alten kopieren → Add-on-Store → ⋮ → _Nach Updates suchen_ → im Add-on
+**Aktualisieren**. Vor jeder Datenbankänderung (Migration) legt die App automatisch eine Sicherung an
+(`backups/pre-migration-….db`). Es empfiehlt sich trotzdem, vorher _Jetzt sichern_ zu drücken.
+
+Agent-Update: neues ZIP entpacken, `installieren.cmd` erneut ausführen (Einstellungen bleiben erhalten; bei der
+Schlüsselabfrage Enter drücken, um den bisherigen zu behalten).
+
+## 12. Passwort vergessen
+
+Über Samba **addon_configs** → Unterordner `…poker_tracker` eine leere Datei **`reset-password`** anlegen und das
+Add-on neu starten. Im Protokoll erscheint ein Einrichtungscode für ein neues Passwort. Alle Geräte werden dabei
+abgemeldet; die Datei wird automatisch gelöscht. Daten bleiben erhalten.
+
+## 13. Fehlerdiagnose
+
+| Problem                                   | Prüfen / Lösung                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add-on startet nicht                      | Reiter _Protokoll_: letzte Zeilen lesen. „Schema-Version … nicht kennt“ = Backup/Datenbank einer neueren Version → neuere App installieren. |
+| Kein Tailscale-Link                       | Add-on neu starten; `tailscale_enabled` in der Konfiguration prüfen.                                                                        |
+| `https://poker…` ohne gültiges Zertifikat | MagicDNS und HTTPS Certificates im Tailscale-Admin aktivieren; Add-on neu starten.                                                          |
+| Ständig abgemeldet                        | Datum/Uhrzeit des Geräts prüfen; im LAN-Modus (HTTP) und über Tailscale sind es getrennte Anmeldungen.                                      |
+| Import „teilweise importiert“             | _Import → Fehler_: Zeile und Grund; Ursache beheben → _Dateien → Erneut verarbeiten_.                                                       |
+| Datei „nur gespeichert“                   | Kein unterstütztes Format (z. B. Hand-Historie). Sie ist sicher abgelegt und kann später ausgewertet werden.                                |
+| Agent lädt nichts hoch                    | <http://127.0.0.1:47823/> öffnen: Verbindung, Ordner, „warten auf Ruhe“, Fehler. Protokoll: `%APPDATA%\PokerTracker-Agent\agent.log`.       |
+| Agent: „Gerätezugang ungültig“            | In der App neuen Gerätezugang anlegen → `poker-agent.exe setup`.                                                                            |
+| Backup fehlgeschlagen                     | _Backup & Wiederherstellung_: Fehlermeldung in der Liste; häufig voller Speicher (HA: _Einstellungen → System → Speicher_).                 |
+| App sehr langsam                          | Reiter _Info_ des Add-ons: RAM/CPU. Sehr viele Originaldateien vergrößern nur die Backups, nicht die App.                                   |
+
+Für Rückfragen die letzten ~30 Zeilen des Add-on-Protokolls schicken (enthält keine Passwörter; den
+Einrichtungscode schwärzen).
+
+## 14. Entfernen
+
+Add-on-Seite → **Deinstallieren**. Achtung: Home Assistant löscht dabei den Datenordner (Datenbank, Originale,
+Backups auf dem Pi). Vorher ein Backup herunterladen bzw. die OneDrive-Kopie prüfen. Danach den Tailscale-Knoten
+`poker` im Tailscale-Admin entfernen.

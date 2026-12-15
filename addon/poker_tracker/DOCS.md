@@ -42,7 +42,16 @@ touch /addon_configs/local_poker_tracker/reset-password
 
 Danach steht im Protokoll ein neuer Einrichtungscode, mit dem ein neues Passwort gesetzt wird.
 
-## Daten
+## Daten und Backups
 
-Alle Daten liegen im Add-on-Datenordner (`/data` im Container): Datenbank, Originaldateien,
-Backups. Home-Assistant-Backups enthalten das Add-on inklusive eines konsistenten Datenbank-Snapshots.
+Alle Daten liegen im Add-on-Datenordner (`/data` im Container): Datenbank, Originaldateien der Importe und die
+täglichen, geprüften Backups (30 Tage). Backups verwalten, wiederherstellen und herunterladen: in der App unter
+_Einstellungen → Backup & Wiederherstellung_. Vor jeder Wiederherstellung sichert die App automatisch den aktuellen
+Stand. Home-Assistant-Backups enthalten das Add-on zusätzlich inklusive eines konsistenten Datenbank-Snapshots.
+
+**Notfall-Wiederherstellung:** Backup-Datei (`pokertracker-backup-….tar.gz`) in den Ordner `restore` im
+Konfigurationsordner des Add-ons legen (Samba `addon_configs`, Unterordner endet auf `poker_tracker`) und das Add-on
+neu starten. Die Datei wird geprüft, eingespielt und danach umbenannt (`….erledigt-…` bzw. `….fehler-…` mit
+Begründung in einer `.txt`).
+
+Ausführliche Anleitung: `docs/installation.md` im Repository.

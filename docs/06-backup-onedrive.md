@@ -11,12 +11,12 @@ files/…                # alle Originaldateien (Importdateien, Handhistorien, P
 config/settings.json   # unkritische Einstellungen (Export aus app_settings)
 ```
 
-| Enthalten | Nicht enthalten |
-|---|---|
+| Enthalten                                                                                                 | Nicht enthalten                                                          |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Datenbank (Sessions, Turniere, Buchungen, Notizen, Ziele, Import-Metadaten, Audit-Log, Passwort-**Hash**) | `secrets.db`, `master.key` (falls später Geheimnisse gespeichert werden) |
-| Original-Handhistorien und Importdateien | Tailscale-Zustand |
-| Einstellungen | aktive Login-Sitzungen (werden beim Backup aus der Kopie gelöscht) |
-| | Geräte-Tokens bleiben als Hash enthalten (wertlos ohne Klartext) |
+| Original-Handhistorien und Importdateien                                                                  | Tailscale-Zustand                                                        |
+| Einstellungen                                                                                             | aktive Login-Sitzungen (werden beim Backup aus der Kopie gelöscht)       |
+|                                                                                                           | Geräte-Tokens bleiben als Hash enthalten (wertlos ohne Klartext)         |
 
 Hinweis: Der Passwort-Hash ist enthalten, damit nach einem Restore der Login funktioniert. Er ist mit Argon2id geschützt; Klartext-Passwörter existieren nirgends.
 
@@ -24,7 +24,7 @@ Hinweis: Der Passwort-Hash ist enthalten, damit nach einem Restore der Login fun
 
 1. Zeitplan (Standard 04:30 Uhr Europe/Berlin, konfigurierbar) über croner; verpasste Läufe (Pi war aus) werden beim Start nachgeholt.
 2. `db.backup(tmp)` (Online-Backup, Schreibzugriffe laufen weiter).
-3. `PRAGMA integrity_check` und `PRAGMA foreign_key_check` auf der Kopie. Fehler → Abbruch, Status `failed`, deutlich in *Einstellungen → Backup*.
+3. `PRAGMA integrity_check` und `PRAGMA foreign_key_check` auf der Kopie. Fehler → Abbruch, Status `failed`, deutlich in _Einstellungen → Backup_.
 4. Sitzungs-Tabelle in der Kopie leeren.
 5. tar.gz erzeugen, Manifest mit SHA-256 je Datei.
 6. **Verifikation:** Archiv vollständig lesen, alle Prüfsummen vergleichen, DB aus dem Archiv öffnen und `integrity_check` ausführen → `verified_at`.
@@ -37,7 +37,7 @@ Manuelles Backup jederzeit per Knopf; Download über die Oberfläche (vollständ
 ## 6.3 Aufbewahrung (30 Tage)
 
 - Lokal (Pi) und im OneDrive-Ordner (durch den Agenten) werden Backups gelöscht, deren Zeitstempel älter als 30 Tage ist (konfigurierbar).
-- **Sicherheitsregel:** Das jüngste *verifizierte* Backup wird nie gelöscht, auch wenn es älter als 30 Tage ist (z. B. nach langer Ausfallzeit).
+- **Sicherheitsregel:** Das jüngste _verifizierte_ Backup wird nie gelöscht, auch wenn es älter als 30 Tage ist (z. B. nach langer Ausfallzeit).
 - `pre_restore`- und `pre_migration`-Backups unterliegen derselben Frist.
 - Getestet mit simulierter Uhr (Fake-Timer).
 
@@ -63,14 +63,14 @@ sequenceDiagram
   A->>F: Dateien älter als 30 Tage löschen (nur eigene, am Namensmuster erkennbar)
 ```
 
-| Aspekt | Lösung |
-|---|---|
-| Zugangsdaten | Keine Microsoft-Zugangsdaten in der App. Der Agent nutzt nur sein Geräte-Token (zusätzliche Berechtigung `backup_pull`, getrennt widerrufbar). |
-| Übertragung | HTTPS über Tailscale, Integritätsprüfung per SHA-256. Synchronisation nach OneDrive per TLS durch Microsoft. |
-| Status in der App | Je Backup: lokal ✓ / auf PC abgeholt ✓ (Zeitpunkt). Warnung in *Einstellungen → Backup*, wenn das jüngste Backup länger als 3 Tage nicht abgeholt wurde (PC aus). Keine Dashboard-Meldung. |
-| Aufbewahrung | Pi: 30 Tage. OneDrive-Ordner: 30 Tage, Rotation durch den Agenten. Das jüngste verifizierte Backup wird nie gelöscht. |
-| Grenze | Funktioniert nur, wenn der PC regelmäßig läuft. Fällt der Pi aus, liegen die Backups bis zum letzten Abholzeitpunkt in OneDrive. |
-| Später möglich | Direkte Graph-Anbindung (Device-Code-Flow, App-Ordner-Berechtigung) kann nachgerüstet werden, ohne das Backup-Format zu ändern. |
+| Aspekt            | Lösung                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Zugangsdaten      | Keine Microsoft-Zugangsdaten in der App. Der Agent nutzt nur sein Geräte-Token (zusätzliche Berechtigung `backup_pull`, getrennt widerrufbar).                                             |
+| Übertragung       | HTTPS über Tailscale, Integritätsprüfung per SHA-256. Synchronisation nach OneDrive per TLS durch Microsoft.                                                                               |
+| Status in der App | Je Backup: lokal ✓ / auf PC abgeholt ✓ (Zeitpunkt). Warnung in _Einstellungen → Backup_, wenn das jüngste Backup länger als 3 Tage nicht abgeholt wurde (PC aus). Keine Dashboard-Meldung. |
+| Aufbewahrung      | Pi: 30 Tage. OneDrive-Ordner: 30 Tage, Rotation durch den Agenten. Das jüngste verifizierte Backup wird nie gelöscht.                                                                      |
+| Grenze            | Funktioniert nur, wenn der PC regelmäßig läuft. Fällt der Pi aus, liegen die Backups bis zum letzten Abholzeitpunkt in OneDrive.                                                           |
+| Später möglich    | Direkte Graph-Anbindung (Device-Code-Flow, App-Ordner-Berechtigung) kann nachgerüstet werden, ohne das Backup-Format zu ändern.                                                            |
 
 ## 6.5 Wiederherstellung
 
@@ -95,6 +95,6 @@ Restore ist der gefährlichste Vorgang und daher streng abgesichert:
 ## 6.7 XLSX-Export
 
 - Bibliothek exceljs, Erzeugung im Backend (Streaming für große Tabellen), Download über die Oberfläche.
-- Blätter: *Übersicht* (Zeitraum, Filter, Erstellzeitpunkt, Kennzahlen), *Konten*, *Buchungen*, *Sessions*, *Cashgames*, *Turniere*, *Statistik gesamt*, *Statistik nach Plattform*.
+- Blätter: _Übersicht_ (Zeitraum, Filter, Erstellzeitpunkt, Kennzahlen), _Konten_, _Buchungen_, _Sessions_, _Cashgames_, _Turniere_, _Statistik gesamt_, _Statistik nach Plattform_.
 - Formatierung: Kopfzeile fixiert, AutoFilter, Spaltenbreiten, Zahlenformat `#.##0,00 €`, Datumsformat `TT.MM.JJJJ hh:mm`, negative Beträge rot, Prozentformat für ROI/ITM.
 - Beträge werden als echte Zahlen (nicht als Text) exportiert, damit in Excel weitergerechnet werden kann; jede Kennzahl erhält eine Definitionszeile.

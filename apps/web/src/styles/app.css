@@ -1106,3 +1106,12 @@ dl.facts.compact {
 .page-tabs {
   margin-bottom: 16px;
 }
+@media (max-width: 520px) {
+  dl.facts {
+    grid-template-columns: 1fr;
+    row-gap: 2px;
+  }
+  dl.facts dd {
+    margin-bottom: 8px;
+  }
+}

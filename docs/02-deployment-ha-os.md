@@ -2,12 +2,12 @@
 
 ## 2.1 Was Home Assistant OS zulässt – und was nicht
 
-| Möglichkeit | Bewertung |
-|---|---|
+| Möglichkeit                                                                              | Bewertung                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Beliebige Docker-Container direkt auf dem Host (`docker run`, Portainer, docker-compose) | **Nicht unterstützt.** HA OS hat kein offenes Docker für Benutzer. Der Weg dorthin (SSH-Add-on ohne Schutzmodus, Docker-Socket) umgeht den Supervisor; der Supervisor kennt solche Container nicht, sichert, startet und aktualisiert sie nicht und kann das System als „nicht unterstützt“ markieren. **Scheidet aus.** |
-| Node.js direkt im Host-OS installieren | **Nicht möglich/sinnvoll.** Das Root-Dateisystem von HA OS ist schreibgeschützt und wird bei OS-Updates ersetzt. |
-| Node.js in einem bestehenden Add-on (z. B. SSH/Terminal) laufen lassen | Technisch machbar, aber nicht persistent, nicht überwacht und vermischt Zuständigkeiten. **Scheidet aus.** |
-| **Eigenes Home-Assistant-Add-on** | **Der offiziell vorgesehene Weg**, eigene Dienste auf HA OS zu betreiben. Ein Add-on ist ein vom Supervisor verwalteter Docker-Container mit eigenem persistenten `/data`-Volume, eigener Konfiguration, Autostart, Watchdog, Logansicht und Update-Mechanismus. |
+| Node.js direkt im Host-OS installieren                                                   | **Nicht möglich/sinnvoll.** Das Root-Dateisystem von HA OS ist schreibgeschützt und wird bei OS-Updates ersetzt.                                                                                                                                                                                                         |
+| Node.js in einem bestehenden Add-on (z. B. SSH/Terminal) laufen lassen                   | Technisch machbar, aber nicht persistent, nicht überwacht und vermischt Zuständigkeiten. **Scheidet aus.**                                                                                                                                                                                                               |
+| **Eigenes Home-Assistant-Add-on**                                                        | **Der offiziell vorgesehene Weg**, eigene Dienste auf HA OS zu betreiben. Ein Add-on ist ein vom Supervisor verwalteter Docker-Container mit eigenem persistenten `/data`-Volume, eigener Konfiguration, Autostart, Watchdog, Logansicht und Update-Mechanismus.                                                         |
 
 **Entscheidung: Die Poker-App wird als eigenes, lokales Home-Assistant-Add-on „Poker-Tracker“ betrieben** (wie Life-OS).
 
@@ -17,7 +17,7 @@ Warum das die Unabhängigkeitsanforderung erfüllt:
 
 - Eigener Container, eigenes Image, eigener Prozessraum, eigenes `/data`-Volume.
 - Kein Zugriff auf die Home-Assistant-API (`homeassistant_api: false`, `hassio_api: false`), keine gemeinsam gemappten Ordner.
-- Start, Stopp, Neustart, Update und Deinstallation erfolgen ausschließlich für dieses Add-on in *Einstellungen → Add-ons → Poker-Tracker*. Home Assistant selbst und Life-OS bleiben unberührt.
+- Start, Stopp, Neustart, Update und Deinstallation erfolgen ausschließlich für dieses Add-on in _Einstellungen → Add-ons → Poker-Tracker_. Home Assistant selbst und Life-OS bleiben unberührt.
 - Das Installieren eines Add-ons ist eine reguläre, unterstützte Funktion – es wird **nichts** an der HA-Konfiguration (`configuration.yaml`, Integrationen, Automationen) geändert.
 
 ## 2.2 Add-on-Aufbau
@@ -27,37 +27,37 @@ Warum das die Unabhängigkeitsanforderung erfüllt:
 ```yaml
 name: Poker-Tracker
 description: Persönliches Poker-Tracking (eigenständig, unabhängig von Home Assistant)
-version: "0.1.0"
+version: '0.1.0'
 slug: poker_tracker
 arch:
-  - aarch64              # Pi 4 mit 64-Bit-HA-OS (bitte bestätigen, siehe offene Fragen)
+  - aarch64 # Pi 4 mit 64-Bit-HA-OS (bitte bestätigen, siehe offene Fragen)
 startup: application
 boot: auto
-init: false              # eigenes Init (tini) im Image
+init: false # eigenes Init (tini) im Image
 # Watchdog: Schalter „Watchdog“ in der Add-on-Oberfläche aktivieren → Neustart bei Absturz.
 # Ein Health-URL-Watchdog setzt einen gemappten Port voraus und wird erst geprüft, wenn klar ist,
 # ob der LAN-Port aktiviert wird.
 homeassistant_api: false
 hassio_api: false
-ingress: false           # bewusst kein HA-Ingress → keine Kopplung an HA-Login/Oberfläche
+ingress: false # bewusst kein HA-Ingress → keine Kopplung an HA-Login/Oberfläche
 ports:
-  8080/tcp: null         # optionaler LAN-Zugriff, standardmäßig AUS (siehe 2.5)
+  8080/tcp: null # optionaler LAN-Zugriff, standardmäßig AUS (siehe 2.5)
 ports_description:
-  8080/tcp: "Optional: direkter LAN-Zugriff ohne Tailscale (HTTP)"
+  8080/tcp: 'Optional: direkter LAN-Zugriff ohne Tailscale (HTTP)'
 backup: hot
-backup_pre: /usr/local/bin/poker-snapshot   # konsistenter DB-Snapshot für HA-Backups
+backup_pre: /usr/local/bin/poker-snapshot # konsistenter DB-Snapshot für HA-Backups
 backup_exclude:
-  - "db/poker.db-wal"
-  - "db/poker.db-shm"
-  - "backups/*"          # eigene App-Backups nicht doppelt in HA-Backups
+  - 'db/poker.db-wal'
+  - 'db/poker.db-shm'
+  - 'backups/*' # eigene App-Backups nicht doppelt in HA-Backups
 options:
-  timezone: "Europe/Berlin"
-  tailscale_hostname: "poker"
-  log_level: "info"
+  timezone: 'Europe/Berlin'
+  tailscale_hostname: 'poker'
+  log_level: 'info'
 schema:
   timezone: str
-  tailscale_hostname: "match(^[a-z0-9-]{1,63}$)"
-  log_level: "list(debug|info|warn|error)"
+  tailscale_hostname: 'match(^[a-z0-9-]{1,63}$)'
+  log_level: 'list(debug|info|warn|error)'
 ```
 
 Bewusst **keine** Passwörter, Tokens oder Auth-Keys in `options` – diese würden im Klartext in `/data/options.json` und in HA-Backups landen.
@@ -90,10 +90,10 @@ Der Pi soll **nichts kompilieren** (kein TypeScript-, Vite- oder C++-Build auf d
 **Installationsweg (Variante A, empfohlen für den Start): Lokales Add-on**
 
 1. Ordner `poker_tracker/` über die Samba-Freigabe `addons` (oder per SSH-/Terminal-Add-on) nach `/addons/poker_tracker/` kopieren.
-2. *Einstellungen → Add-ons → Add-on-Store → ⋮ → Nach Updates suchen* → „Poker-Tracker“ erscheint unter **Lokale Add-ons**.
+2. _Einstellungen → Add-ons → Add-on-Store → ⋮ → Nach Updates suchen_ → „Poker-Tracker“ erscheint unter **Lokale Add-ons**.
 3. Installieren → Starten → Log ansehen (Tailscale-Anmeldelink, siehe 2.4).
 
-Update: neuen Ordner kopieren (höhere `version`), im Add-on auf *Aktualisieren/Neu erstellen* klicken. Die Datenbank wird beim Start automatisch migriert – **vorher** erstellt die App selbstständig ein Backup (`trigger = 'pre_migration'`).
+Update: neuen Ordner kopieren (höhere `version`), im Add-on auf _Aktualisieren/Neu erstellen_ klicken. Die Datenbank wird beim Start automatisch migriert – **vorher** erstellt die App selbstständig ein Backup (`trigger = 'pre_migration'`).
 
 **Variante B (später möglich):** GitHub-Repository als Add-on-Repository + vorgebautes Image in der GitHub Container Registry. Bequemere Updates direkt in der HA-Oberfläche, setzt aber voraus, dass Repository und Image für den Supervisor erreichbar sind (öffentlich oder mit hinterlegten Registry-Zugangsdaten). → offene Frage.
 
@@ -152,7 +152,7 @@ Der Supervisor nimmt `/data` des Add-ons automatisch in HA-Backups auf. Damit ei
 
 Diese Punkte kann ich nicht aus der Ferne prüfen; sie werden in Schritt 2 mit einem minimalen „Hello-World“-Add-on verifiziert, **bevor** Fachlogik gebaut wird:
 
-1. HA-OS-Architektur ist `aarch64` (*Einstellungen → System → Reparaturen → ⋮ → Systeminformationen*, Feld „Architektur“).
+1. HA-OS-Architektur ist `aarch64` (_Einstellungen → System → Reparaturen → ⋮ → Systeminformationen_, Feld „Architektur“).
 2. Lokales Add-on lässt sich bauen und starten; `/data` bleibt über Neustart/Update erhalten.
 3. `tailscaled` im Userspace-Modus läuft, Knoten erscheint im Tailnet, `tailscale serve` liefert gültiges HTTPS.
 4. Kein Konflikt mit evtl. vorhandenem HA-Tailscale-Add-on oder Life-OS (Ports, Hostnamen).

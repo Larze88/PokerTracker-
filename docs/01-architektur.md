@@ -42,49 +42,49 @@ flowchart TB
 
 **Kernprinzipien**
 
-| Prinzip | Umsetzung |
-|---|---|
-| Vollständige Unabhängigkeit | Eigener Add-on-Container, eigenes `/data`-Volume, eigener Tailnet-Knoten, eigene DB. Keine Ports/Netzwerke/Volumes mit Life-OS oder HA geteilt. |
-| Eine zentrale Wahrheit | Alle Geräte nutzen dieselbe Instanz auf dem Pi. Kein Offline-Datenstand auf Clients, keine Synchronisation. |
-| Berechnung nur im Backend | Alle Kennzahlen kommen fertig berechnet aus der API (`/api/stats/...`). Das Frontend formatiert nur (de-DE). |
-| Ledger als einzige Geldquelle | Jeder Kontostand ergibt sich aus Anfangsbestand + Buchungen. Session- und Turnierergebnisse erzeugen *abgeleitete* Buchungen (siehe [04-finanzkonzept.md](04-finanzkonzept.md)). |
-| Originale sind heilig | Importdateien werden inhaltsadressiert und schreibgeschützt abgelegt; geparste Originalwerte liegen unveränderlich in `import_records`. |
-| Keine KI | Nur SQL, Arithmetik und dokumentierte, feste Regeln. |
+| Prinzip                       | Umsetzung                                                                                                                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vollständige Unabhängigkeit   | Eigener Add-on-Container, eigenes `/data`-Volume, eigener Tailnet-Knoten, eigene DB. Keine Ports/Netzwerke/Volumes mit Life-OS oder HA geteilt.                                  |
+| Eine zentrale Wahrheit        | Alle Geräte nutzen dieselbe Instanz auf dem Pi. Kein Offline-Datenstand auf Clients, keine Synchronisation.                                                                      |
+| Berechnung nur im Backend     | Alle Kennzahlen kommen fertig berechnet aus der API (`/api/stats/...`). Das Frontend formatiert nur (de-DE).                                                                     |
+| Ledger als einzige Geldquelle | Jeder Kontostand ergibt sich aus Anfangsbestand + Buchungen. Session- und Turnierergebnisse erzeugen _abgeleitete_ Buchungen (siehe [04-finanzkonzept.md](04-finanzkonzept.md)). |
+| Originale sind heilig         | Importdateien werden inhaltsadressiert und schreibgeschützt abgelegt; geparste Originalwerte liegen unveränderlich in `import_records`.                                          |
+| Keine KI                      | Nur SQL, Arithmetik und dokumentierte, feste Regeln.                                                                                                                             |
 
 ## 1.2 Technologie-Stack (Empfehlung)
 
 Geprüft auf Eignung für Raspberry Pi 4 (ARM64, 2–8 GB RAM).
 
-| Schicht | Wahl | Begründung |
-|---|---|---|
-| Laufzeit | **Node.js 24 LTS** (offizielles `node:24-alpine`, arm64) | Aktuelle LTS-Linie (Support bis 2028). Offizielles Image statt Alpine-Paket → Node-Version unabhängig von der Alpine-Release. |
-| Sprache | TypeScript (strict) | Überall, auch im Agenten. |
-| HTTP | **Fastify** | Schlank, schnell, JSON-Schema-Validierung, gutes Plugin-System (Cookies, Multipart, Rate-Limit, Static). |
-| Validierung | **zod** (geteilt zwischen Frontend und Backend) | Eine Schemadefinition für Formulare und API. |
-| Datenbank | **SQLite** über **better-sqlite3** | Synchron, sehr schnell, bewährt, Prebuilds für linux-arm64 (glibc + musl). Online-Backup-API für konsistente Sicherungen im laufenden Betrieb. |
-| Query-Schicht | **better-sqlite3 direkt** (vorbereitete, parametrisierte Statements je Repository) + handgeschriebene SQL-Migrationen | „Klassische Datenbankabfragen“, synchrone atomare Transaktionen für Buchungen, keine ORM-Magie. Migrationen als nummerierte `.sql`-Dateien mit Prüfsumme. *(Geändert gegenüber Entwurf: Kysely entfällt, siehe [entwicklung.md](entwicklung.md).)* |
-| Passwort-Hashing | **Argon2id** (`@node-rs/argon2`, Prebuilds arm64) | Aktueller Standard (OWASP). |
-| Scheduler | **croner** | Leichtgewichtig, ohne Abhängigkeiten, Zeitzonen-fähig (Europe/Berlin). |
-| XLSX | **exceljs** | Formatierung, Zahlenformate, Spaltenbreiten, Streaming-Writer. |
-| Archivierung | **tar** (npm `tar`) + gzip | Backups als `.tar.gz` mit Manifest. |
-| Frontend | **React 19 + Vite + TypeScript** | Standard, schnelle Builds (Build erfolgt **nicht** auf dem Pi, s. Deployment). |
-| Routing/Daten | React Router, **TanStack Query** | Caching, Refetch nach Mutationen. |
-| UI | Eigenes, schlankes Komponentenset + CSS-Variablen (Dark Theme als Standard) | Keine schwere UI-Bibliothek; volle Kontrolle über Zahlen-Typografie (tabellarische Ziffern). |
-| Charts | **Recharts** | Ausreichend für Linien-/Balken-/Flächencharts; rendert im Browser, belastet den Pi nicht. |
-| PWA | **vite-plugin-pwa** (Workbox) | Manifest, Icons, Service Worker (nur App-Shell-Cache, keine Offline-Daten). |
-| Tests | **Vitest** (Unit/Integration), **Playwright** (E2E, Desktop + Mobile-Viewport) | Finanzlogik mit hoher Abdeckung. |
-| Windows-Agent | Node.js 24 + TypeScript, **chokidar** (Ordnerüberwachung), ausgeliefert als **Node SEA** (Single Executable) | Keine Node-Installation auf dem PC nötig. Siehe [05-import-und-agent.md](05-import-und-agent.md). |
+| Schicht          | Wahl                                                                                                                  | Begründung                                                                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laufzeit         | **Node.js 24 LTS** (offizielles `node:24-alpine`, arm64)                                                              | Aktuelle LTS-Linie (Support bis 2028). Offizielles Image statt Alpine-Paket → Node-Version unabhängig von der Alpine-Release.                                                                                                                      |
+| Sprache          | TypeScript (strict)                                                                                                   | Überall, auch im Agenten.                                                                                                                                                                                                                          |
+| HTTP             | **Fastify**                                                                                                           | Schlank, schnell, JSON-Schema-Validierung, gutes Plugin-System (Cookies, Multipart, Rate-Limit, Static).                                                                                                                                           |
+| Validierung      | **zod** (geteilt zwischen Frontend und Backend)                                                                       | Eine Schemadefinition für Formulare und API.                                                                                                                                                                                                       |
+| Datenbank        | **SQLite** über **better-sqlite3**                                                                                    | Synchron, sehr schnell, bewährt, Prebuilds für linux-arm64 (glibc + musl). Online-Backup-API für konsistente Sicherungen im laufenden Betrieb.                                                                                                     |
+| Query-Schicht    | **better-sqlite3 direkt** (vorbereitete, parametrisierte Statements je Repository) + handgeschriebene SQL-Migrationen | „Klassische Datenbankabfragen“, synchrone atomare Transaktionen für Buchungen, keine ORM-Magie. Migrationen als nummerierte `.sql`-Dateien mit Prüfsumme. _(Geändert gegenüber Entwurf: Kysely entfällt, siehe [entwicklung.md](entwicklung.md).)_ |
+| Passwort-Hashing | **Argon2id** (`@node-rs/argon2`, Prebuilds arm64)                                                                     | Aktueller Standard (OWASP).                                                                                                                                                                                                                        |
+| Scheduler        | **croner**                                                                                                            | Leichtgewichtig, ohne Abhängigkeiten, Zeitzonen-fähig (Europe/Berlin).                                                                                                                                                                             |
+| XLSX             | **exceljs**                                                                                                           | Formatierung, Zahlenformate, Spaltenbreiten, Streaming-Writer.                                                                                                                                                                                     |
+| Archivierung     | **tar** (npm `tar`) + gzip                                                                                            | Backups als `.tar.gz` mit Manifest.                                                                                                                                                                                                                |
+| Frontend         | **React 19 + Vite + TypeScript**                                                                                      | Standard, schnelle Builds (Build erfolgt **nicht** auf dem Pi, s. Deployment).                                                                                                                                                                     |
+| Routing/Daten    | React Router, **TanStack Query**                                                                                      | Caching, Refetch nach Mutationen.                                                                                                                                                                                                                  |
+| UI               | Eigenes, schlankes Komponentenset + CSS-Variablen (Dark Theme als Standard)                                           | Keine schwere UI-Bibliothek; volle Kontrolle über Zahlen-Typografie (tabellarische Ziffern).                                                                                                                                                       |
+| Charts           | **Recharts**                                                                                                          | Ausreichend für Linien-/Balken-/Flächencharts; rendert im Browser, belastet den Pi nicht.                                                                                                                                                          |
+| PWA              | **vite-plugin-pwa** (Workbox)                                                                                         | Manifest, Icons, Service Worker (nur App-Shell-Cache, keine Offline-Daten).                                                                                                                                                                        |
+| Tests            | **Vitest** (Unit/Integration), **Playwright** (E2E, Desktop + Mobile-Viewport)                                        | Finanzlogik mit hoher Abdeckung.                                                                                                                                                                                                                   |
+| Windows-Agent    | Node.js 24 + TypeScript, **chokidar** (Ordnerüberwachung), ausgeliefert als **Node SEA** (Single Executable)          | Keine Node-Installation auf dem PC nötig. Siehe [05-import-und-agent.md](05-import-und-agent.md).                                                                                                                                                  |
 
 **Bewusst nicht verwendet:** ORMs mit Auto-Migration, Next.js/SSR, Redis, Postgres, Message-Broker, Electron, externe Analytics/CDNs, jegliche KI-Bibliotheken.
 
 **Ressourcenabschätzung auf dem Pi 4**
 
-| Komponente | RAM (typisch) | CPU |
-|---|---|---|
-| Node-Server im Leerlauf | 60–100 MB | ~0 % |
-| tailscaled (Userspace) | 25–50 MB | gering |
-| Backup-Lauf (täglich) | +50 MB kurzzeitig | 1 Kern für Sekunden bis wenige Minuten |
-| XLSX-Export großer Tabellen | +50–150 MB kurzzeitig | kurz |
+| Komponente                  | RAM (typisch)         | CPU                                    |
+| --------------------------- | --------------------- | -------------------------------------- |
+| Node-Server im Leerlauf     | 60–100 MB             | ~0 %                                   |
+| tailscaled (Userspace)      | 25–50 MB              | gering                                 |
+| Backup-Lauf (täglich)       | +50 MB kurzzeitig     | 1 Kern für Sekunden bis wenige Minuten |
+| XLSX-Export großer Tabellen | +50–150 MB kurzzeitig | kurz                                   |
 
 → Unkritisch neben HA und Life-OS, auch auf einem 2-GB-Modell. Phase 2 (Millionen Hände) ist für SQLite unproblematisch, braucht aber Speicherplatz (≈ 1,5–3 GB pro 1 Mio. Hände inkl. Indizes und Rohtext) – siehe Risiken.
 
@@ -245,20 +245,20 @@ Scheduler 04:30 Uhr (konfigurierbar) → SQLite-Online-Backup in Temp-Datei → 
 
 Alle Pfade unter `/api`, JSON, Beträge **als Cent-Integer**, Zeitpunkte ISO-8601 UTC.
 
-| Bereich | Endpunkte (Auszug) |
-|---|---|
-| Auth | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password` |
-| Plattformen | `GET/POST /platforms`, `PATCH /platforms/:id` |
-| Konten | `GET/POST /accounts`, `GET /accounts/:id/ledger`, `POST /accounts/:id/snapshots` |
-| Buchungen | `POST /transactions` (Einzahlung, Auszahlung, Gebühr, Korrektur), `POST /transfers`, `PATCH/DELETE /transactions/:id` (nur `origin=manual`) |
-| Sessions | `GET/POST /parent-sessions`, `GET/POST/PATCH /sessions/cash`, `GET /sessions/:id/history` |
-| Turniere | `GET/POST /tournaments`, `POST /tournaments/:id/entries`, `PATCH /entries/:id` |
-| Statistiken | `GET /stats/overview`, `/stats/cash`, `/stats/tournaments`, `/stats/timeline?bucket=day|week|month|year`, `/stats/bankroll-history` |
-| Dashboard | `GET /dashboard` (ein Aufruf, alle Kacheln) |
-| Import | `POST /imports/upload` (multipart), `POST /imports/paste`, `GET /imports/jobs`, `GET /imports/errors`, `POST /imports/files/:id/reprocess` |
-| Agent | `POST /agent/files` (Bearer-Geräte-Token, nur dieser Endpunkt), `GET /agent/ping` |
-| Ziele | `GET/POST/PATCH /goals`, `POST /goals/:id/progress`, `GET/PUT /thresholds` |
-| Backup | `GET /backups`, `POST /backups`, `POST /backups/:id/verify`, `POST /backups/restore` (Upload oder vorhandenes Backup), `GET /backups/:id/download` |
-| Backup-Abholung (Agent) | `GET /agent/backups`, `GET /agent/backups/:id`, `POST /agent/backups/:id/picked-up` (Geräte-Token mit `backup_pull`) |
-| Export | `GET /export/xlsx?bereiche=...&from=...&to=...` |
-| System | `GET /health` (ohne Auth, ohne Details) |
+| Bereich                 | Endpunkte (Auszug)                                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth                    | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`                                                                     |
+| Plattformen             | `GET/POST /platforms`, `PATCH /platforms/:id`                                                                                                      |
+| Konten                  | `GET/POST /accounts`, `GET /accounts/:id/ledger`, `POST /accounts/:id/snapshots`                                                                   |
+| Buchungen               | `POST /transactions` (Einzahlung, Auszahlung, Gebühr, Korrektur), `POST /transfers`, `PATCH/DELETE /transactions/:id` (nur `origin=manual`)        |
+| Sessions                | `GET/POST /parent-sessions`, `GET/POST/PATCH /sessions/cash`, `GET /sessions/:id/history`                                                          |
+| Turniere                | `GET/POST /tournaments`, `POST /tournaments/:id/entries`, `PATCH /entries/:id`                                                                     |
+| Statistiken             | `GET /stats/overview`, `/stats/cash`, `/stats/tournaments`, `/stats/timeline?bucket=day                                                            | week | month | year`, `/stats/bankroll-history` |
+| Dashboard               | `GET /dashboard` (ein Aufruf, alle Kacheln)                                                                                                        |
+| Import                  | `POST /imports/upload` (multipart), `POST /imports/paste`, `GET /imports/jobs`, `GET /imports/errors`, `POST /imports/files/:id/reprocess`         |
+| Agent                   | `POST /agent/files` (Bearer-Geräte-Token, nur dieser Endpunkt), `GET /agent/ping`                                                                  |
+| Ziele                   | `GET/POST/PATCH /goals`, `POST /goals/:id/progress`, `GET/PUT /thresholds`                                                                         |
+| Backup                  | `GET /backups`, `POST /backups`, `POST /backups/:id/verify`, `POST /backups/restore` (Upload oder vorhandenes Backup), `GET /backups/:id/download` |
+| Backup-Abholung (Agent) | `GET /agent/backups`, `GET /agent/backups/:id`, `POST /agent/backups/:id/picked-up` (Geräte-Token mit `backup_pull`)                               |
+| Export                  | `GET /export/xlsx?bereiche=...&from=...&to=...`                                                                                                    |
+| System                  | `GET /health` (ohne Auth, ohne Details)                                                                                                            |
