@@ -85,16 +85,22 @@ export function AgentPage() {
         <Card title="So funktioniert der Agent">
           <ol className="steps">
             <li>
+              Agent herunterladen: im GitHub-Repository unter „Actions“ → „Windows-Agent“ das Artefakt{' '}
+              <span className="mono">poker-tracker-agent-windows</span> (ZIP) laden und entpacken.
+            </li>
+            <li>
               Gerätezugang anlegen und den angezeigten Schlüssel kopieren (er wird nur einmal angezeigt).
             </li>
             <li>
-              Den Agenten auf dem Windows-PC einrichten (<span className="mono">poker-agent.exe setup</span>):
-              Server-Adresse, Schlüssel, zu überwachende Ordner und optional den OneDrive-Backup-Ordner
-              angeben.
+              <span className="mono">installieren.cmd</span> doppelklicken und Server-Adresse, Schlüssel, zu
+              überwachende Ordner und optional den OneDrive-Backup-Ordner angeben. Der Agent startet danach
+              bei jeder Anmeldung automatisch.
             </li>
             <li>
-              Der Agent lädt neue oder geänderte Dateien aus den Ordnern hoch, sobald sie 30 Sekunden
-              unverändert sind. Ist der Server nicht erreichbar, wird später erneut versucht.
+              Neue oder geänderte Dateien werden hochgeladen, sobald sie 5 Minuten unverändert sind – solange
+              ein Spiel noch in die Datei schreibt, wartet der Agent. Ist der Server nicht erreichbar,
+              versucht er es später erneut. Status auf dem PC:{' '}
+              <span className="mono">http://127.0.0.1:47823/</span>
             </li>
             <li>
               Mit der Berechtigung „Backups abholen“ kopiert er die täglichen Backups in deinen
