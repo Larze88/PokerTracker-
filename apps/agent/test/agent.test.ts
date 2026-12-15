@@ -118,7 +118,7 @@ describe('Windows-Agent: Ordnerüberwachung', () => {
       stableSeconds: 5,
     });
     writeFileSync(join(watch, 'a.txt'), 'A');
-    await server.app.close();
+    await server.close(); // Server samt Datenbank schließen (unter Windows sonst gesperrt)
     const t0 = Date.now();
     await agent.scanner.scan(t0);
     let s = await agent.scanner.scan(t0 + 10_000);
