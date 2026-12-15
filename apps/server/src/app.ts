@@ -19,6 +19,9 @@ import { CatalogService } from './modules/catalog/service.js';
 import { registerCoreRoutes, type CoreServices } from './modules/core-routes.js';
 import { SessionService } from './modules/sessions/service.js';
 import { StatsService } from './modules/stats/service.js';
+import { registerImportRoutes } from './modules/import/routes.js';
+import { ImportService } from './modules/import/service.js';
+import { TokenService } from './modules/tokens/service.js';
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -30,7 +33,7 @@ export interface BuildAppOptions {
 export interface BuiltApp {
   app: FastifyInstance;
   auth: AuthService;
-  services: CoreServices;
+  services: CoreServices & { imports: ImportService; tokens: TokenService };
 }
 
 export async function buildApp({ config, db, logger, clock }: BuildAppOptions): Promise<BuiltApp> {
@@ -77,7 +80,11 @@ export async function buildApp({ config, db, logger, clock }: BuildAppOptions): 
     hsts: false, // HTTPS terminiert Tailscale; HSTS würde den LAN-Zugang (HTTP) nicht betreffen, bringt hier aber nichts
   });
 
-  registerSecurity(app, auth, { loopbackIsHttps: config.loopbackIsHttps });
+  const tokens = new TokenService(db, { now: () => nowIso(clock ? clock() : new Date()) });
+  registerSecurity(app, auth, {
+    loopbackIsHttps: config.loopbackIsHttps,
+    resolveToken: (t) => tokens.resolve(t),
+  });
 
   app.setErrorHandler((error, req, reply) => {
     let status = 500;
@@ -110,8 +117,10 @@ export async function buildApp({ config, db, logger, clock }: BuildAppOptions): 
   const bankroll = new BankrollService(db, svcOpts);
   const sessions = new SessionService(db, svcOpts);
   const stats = new StatsService(db, sessions.games, bankroll, svcOpts);
-  const services: CoreServices = { catalog, bankroll, sessions, stats };
+  const imports = new ImportService(db, sessions, { ...svcOpts, dataDir: config.dataDir });
+  const services = { catalog, bankroll, sessions, stats, imports, tokens };
   registerCoreRoutes(app, services);
+  registerImportRoutes(app, imports, tokens);
 
   // Frontend (gebaute PWA) ausliefern, falls vorhanden
   const hasWeb = existsSync(join(config.webDistDir, 'index.html'));

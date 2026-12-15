@@ -671,3 +671,107 @@ export interface Dashboard {
   pendingConflicts: number;
   lastBackup: { finishedAt: string; status: string } | null;
 }
+
+// ------------------------------------------------------------------ Import
+
+export type ImportFileStatus =
+  'received' | 'stored_only' | 'parsed' | 'partially_parsed' | 'failed' | 'superseded';
+export const IMPORT_STATUS_LABEL: Record<ImportFileStatus, string> = {
+  received: 'empfangen',
+  stored_only: 'nur gespeichert',
+  parsed: 'importiert',
+  partially_parsed: 'teilweise importiert',
+  failed: 'fehlgeschlagen',
+  superseded: 'ersetzt',
+};
+
+export interface ImportStats {
+  rows: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  conflicts: number;
+  errors: number;
+}
+
+export interface ImportFile {
+  id: number;
+  originalName: string;
+  clientPath: string | null;
+  sizeBytes: number;
+  sha256: string;
+  detectedType: string | null;
+  adapterKey: string | null;
+  status: ImportFileStatus;
+  channel: 'upload' | 'agent' | 'paste' | 'reprocess';
+  receivedAt: string;
+  processedAt: string | null;
+  stats: ImportStats | null;
+  openErrors: number;
+  message: string | null;
+}
+
+export interface ImportResult {
+  file: ImportFile;
+  duplicate: boolean;
+}
+
+export interface ImportError {
+  id: number;
+  importFileId: number | null;
+  fileName: string | null;
+  occurredAt: string;
+  stage: string;
+  code: string;
+  message: string;
+  row: number | null;
+  rawRow: Record<string, string> | null;
+  retryCount: number;
+  resolvedAt: string | null;
+  resolution: string | null;
+}
+
+export interface ImportConflict {
+  id: number;
+  entityType: 'game_session' | 'tournament_entry' | 'bankroll_transaction';
+  entityId: number;
+  parentSessionId: number | null;
+  naturalKey: string;
+  fileName: string;
+  importedAt: string;
+  updatedAt: string;
+  /** Aktueller (manuell bearbeiteter) Stand und neuer Importstand, jeweils als Vorlagen-Zeile */
+  current: Record<string, string>;
+  incoming: Record<string, string>;
+  /** Spaltenüberschriften je Schlüssel */
+  headers: Record<string, string>;
+  label: string;
+}
+
+export const pasteInputSchema = z.object({
+  text: z.string().min(1, 'Text fehlt').max(5_000_000, 'Text ist zu lang'),
+  name: optText(120),
+});
+
+export const conflictResolutionSchema = z.object({ action: z.enum(['keep_manual', 'accept_import']) });
+
+// ------------------------------------------------------------------ Geräte-Tokens (Windows-Agent)
+
+export const TOKEN_SCOPES = ['agent_upload', 'backup_pull'] as const;
+export const tokenInputSchema = z.object({
+  name: reqText('Name', 60),
+  scopes: z.array(z.enum(TOKEN_SCOPES)).min(1, 'Mindestens eine Berechtigung wählen'),
+});
+export interface ApiToken {
+  id: number;
+  name: string;
+  prefix: string;
+  scopes: (typeof TOKEN_SCOPES)[number][];
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+export interface NewApiToken extends ApiToken {
+  /** Nur einmal sichtbar */
+  token: string;
+}

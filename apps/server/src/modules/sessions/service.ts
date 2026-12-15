@@ -426,7 +426,7 @@ export class SessionService {
   updateCashParsed(
     id: number,
     input: CashUpdate,
-    opts: WriteOptions & { reason?: string; markEdited?: boolean } = {},
+    opts: WriteOptions & { reason?: string; markEdited?: boolean; manuallyEdited?: boolean } = {},
   ): CashGame {
     const before = this.db.prepare('SELECT * FROM game_sessions WHERE id = ?').get(id) as
       Record<string, unknown> | undefined;
@@ -445,7 +445,14 @@ export class SessionService {
       const cols = {
         ...this.cashColumns(input, variantCode),
         parent_session_id: input.parentSessionId,
-        manually_edited: markEdited ? 1 : (before.manually_edited as number),
+        manually_edited:
+          opts.manuallyEdited !== undefined
+            ? opts.manuallyEdited
+              ? 1
+              : 0
+            : markEdited
+              ? 1
+              : (before.manually_edited as number),
         updated_at: now,
       };
       this.db
@@ -488,7 +495,10 @@ export class SessionService {
       .prepare('UPDATE bankroll_transactions SET game_session_id = NULL WHERE game_session_id = ?')
       .run(g.id);
     this.db
-      .prepare("DELETE FROM import_records WHERE entity_type = 'game_session' AND entity_id = ?")
+      // Importzuordnung bleibt erhalten: ein erneuter Import stellt gelöschte Einträge nicht still wieder her
+      .prepare(
+        "UPDATE import_records SET conflict_status = 'kept_manual' WHERE entity_type = 'game_session' AND entity_id = ?",
+      )
       .run(g.id);
     this.db.prepare('DELETE FROM game_sessions WHERE id = ?').run(g.id);
     writeAudit(this.db, {
@@ -648,7 +658,7 @@ export class SessionService {
   updateEntryParsed(
     id: number,
     input: EntryUpdate,
-    opts: WriteOptions & { reason?: string; markEdited?: boolean } = {},
+    opts: WriteOptions & { reason?: string; markEdited?: boolean; manuallyEdited?: boolean } = {},
   ): TournamentEntry {
     const before = this.getEntry(id);
     this.checkVersion(before.version, input.version);
@@ -691,7 +701,14 @@ export class SessionService {
         ...this.entryColumns(input),
         tournament_id: tournamentId,
         parent_session_id: input.parentSessionId,
-        manually_edited: markEdited ? 1 : before.manuallyEdited ? 1 : 0,
+        manually_edited:
+          opts.manuallyEdited !== undefined
+            ? opts.manuallyEdited
+              ? 1
+              : 0
+            : markEdited || before.manuallyEdited
+              ? 1
+              : 0,
         updated_at: now,
       };
       this.db
@@ -733,7 +750,9 @@ export class SessionService {
       .prepare('UPDATE bankroll_transactions SET tournament_entry_id = NULL WHERE tournament_entry_id = ?')
       .run(e.id);
     this.db
-      .prepare("DELETE FROM import_records WHERE entity_type = 'tournament_entry' AND entity_id = ?")
+      .prepare(
+        "UPDATE import_records SET conflict_status = 'kept_manual' WHERE entity_type = 'tournament_entry' AND entity_id = ?",
+      )
       .run(e.id);
     this.db.prepare('DELETE FROM tournament_entries WHERE id = ?').run(e.id);
     const left = (

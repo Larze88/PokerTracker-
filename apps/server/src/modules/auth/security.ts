@@ -2,16 +2,22 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { HttpError } from '../../lib/errors.js';
 import { safeEqual } from '../../lib/crypto.js';
 import type { AuthContext, AuthService, NewSession } from './service.js';
+import type { TokenContext, TokenScope } from '../tokens/service.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
-    /** 'user' (Standard): Login erforderlich. 'public': ohne Login erreichbar. */
-    access?: 'public' | 'user';
+    /**
+     * 'user' (Standard): Login erforderlich. 'public': ohne Login erreichbar.
+     * 'token': Geräte-Token (Windows-Agent) per `Authorization: Bearer …` mit Berechtigung `tokenScope`.
+     */
+    access?: 'public' | 'user' | 'token';
+    tokenScope?: TokenScope;
     /** CSRF-Prüfung für schreibende Anfragen (Standard: true). */
     csrf?: boolean;
   }
   interface FastifyRequest {
     auth: AuthContext | null;
+    apiToken: TokenContext | null;
     /** Client-IP; bei Anfragen über `tailscale serve` aus X-Forwarded-For. */
     clientIp: string;
     /** true, wenn die Anfrage über HTTPS (Tailscale) kam. */
@@ -38,9 +44,10 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
 export function registerSecurity(
   app: FastifyInstance,
   auth: AuthService,
-  opts: { loopbackIsHttps: boolean },
+  opts: { loopbackIsHttps: boolean; resolveToken?: (token: string) => TokenContext | null },
 ) {
   app.decorateRequest('auth', null);
+  app.decorateRequest('apiToken', null);
   app.decorateRequest('clientIp', '');
   app.decorateRequest('isSecure', false);
 
@@ -71,10 +78,22 @@ export function registerSecurity(
       }
     }
 
+    const config = req.routeOptions.config;
+    if (config.access === 'token') {
+      // Geräte-Token: kein Cookie, daher auch kein CSRF-Risiko
+      const header = firstHeader(req.headers.authorization) ?? '';
+      const m = /^Bearer\s+(\S+)$/i.exec(header);
+      const ctx = m && opts.resolveToken ? opts.resolveToken(m[1]!) : null;
+      if (!ctx) throw new HttpError(401, 'UNAUTHENTICATED', 'Gerätetoken fehlt oder ist ungültig.');
+      if (config.tokenScope && !ctx.scopes.includes(config.tokenScope))
+        throw new HttpError(403, 'FORBIDDEN', 'Dem Gerätetoken fehlt die nötige Berechtigung.');
+      req.apiToken = ctx;
+      return;
+    }
+
     const token = req.cookies[COOKIE_SECURE] ?? req.cookies[COOKIE_PLAIN];
     req.auth = token ? auth.resolveSession(token) : null;
 
-    const config = req.routeOptions.config;
     if ((config.access ?? 'user') === 'user' && !req.auth) {
       throw new HttpError(401, 'UNAUTHENTICATED', 'Bitte anmelden.');
     }
