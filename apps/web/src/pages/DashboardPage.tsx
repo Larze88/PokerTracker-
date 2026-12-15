@@ -190,7 +190,7 @@ export function DashboardPage() {
             </Card>
           )}
           <p className="small muted mt">
-            Letztes Backup:{' '}
+            <Link to="/einstellungen/backup">Letztes Backup</Link>:{' '}
             {d.lastBackup
               ? `${formatDateTime(d.lastBackup.finishedAt)} (${d.lastBackup.status === 'ok' ? 'erfolgreich' : 'fehlgeschlagen'})`
               : 'noch keines'}

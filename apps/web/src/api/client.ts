@@ -21,11 +21,15 @@ export class ApiError extends Error {
 export const UNAUTHENTICATED_EVENT = 'pt:unauthenticated';
 
 /** Lädt eine Datei unverändert (Rohbytes) hoch. */
-export function uploadFile<T>(path: string, file: File): Promise<T> {
+export function uploadFile<T>(
+  path: string,
+  file: File,
+  contentType = 'application/octet-stream',
+): Promise<T> {
   return api<T>(path, {
     method: 'POST',
     raw: file,
-    headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+    headers: { 'Content-Type': contentType, 'X-File-Name': encodeURIComponent(file.name) },
   });
 }
 

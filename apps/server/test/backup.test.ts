@@ -380,3 +380,12 @@ describe('Notfall-Wiederherstellung', () => {
     }
   });
 });
+
+describe('Zeitplan: manuelle Sicherung', () => {
+  it('eine manuelle Sicherung am selben Tag ersetzt die automatische', async () => {
+    t.clock.current = new Date('2026-12-02T08:00:00.000Z');
+    await t.services.backups.create('manual');
+    expect(await t.services.backups.tick()).toBeNull();
+    expect(t.services.backups.nextRunAt()).toBe('2026-12-03T02:30:00.000Z');
+  });
+});

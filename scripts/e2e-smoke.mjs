@@ -210,6 +210,25 @@ try {
   assert.equal(ping.status, 200);
   step('Gerätezugang für den Windows-Agenten angelegt und gültig');
 
+  // Backup erstellen, Export herunterladen
+  await sidebar.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Backup & Wiederherstellung' }).click();
+  await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+  await page.getByText('geprüft').first().waitFor();
+  const [xlsx] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'XLSX herunterladen' }).click(),
+  ]);
+  assert.match(xlsx.suggestedFilename(), /^pokertracker-export-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  if (shots) await page.screenshot({ path: `${shots}/12-backup-desktop.png`, fullPage: true });
+  // Wiederherstellen: Bestätigung erforderlich, Daten bleiben gleich (gleicher Stand)
+  await page.getByRole('button', { name: 'Wiederherstellen' }).first().click();
+  await dlg.getByLabel('Zur Bestätigung WIEDERHERSTELLEN eingeben').fill('WIEDERHERSTELLEN');
+  await dlg.getByRole('button', { name: 'Wiederherstellen' }).click();
+  await page.getByText(/wiederhergestellt\. Der vorherige Stand wurde/).waitFor();
+  await page.getByText('vor Wiederherstellung').first().waitFor();
+  step('Backup erstellt und geprüft, XLSX-Export, Wiederherstellung mit Vorab-Sicherung');
+
   await sidebar.getByRole('link', { name: 'Dashboard' }).click();
   await page.getByText('Letzte Sessions').waitFor();
   if (shots) await page.screenshot({ path: `${shots}/08-dashboard-daten.png`, fullPage: true });

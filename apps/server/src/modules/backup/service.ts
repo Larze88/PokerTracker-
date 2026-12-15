@@ -465,7 +465,7 @@ export class BackupService {
     const { dailyTime } = this.settings();
     const now = this.opts.now();
     const today = this.local(now).date;
-    if (!this.hasScheduledOn(today)) {
+    if (!this.hasDailyBackupOn(today)) {
       const at = this.localToUtc(today, dailyTime);
       return at > now ? at : now;
     }
@@ -473,11 +473,12 @@ export class BackupService {
     return this.localToUtc(this.local(tomorrow).date, dailyTime);
   }
 
-  private hasScheduledOn(localDay: string): boolean {
+  /** Eine manuelle Sicherung am selben Tag ersetzt die automatische. */
+  private hasDailyBackupOn(localDay: string): boolean {
     const from = new Date(zonedMidnightUtc(localDay, this.opts.timezone)).toISOString();
     return !!this.db
       .prepare(
-        "SELECT 1 FROM backup_jobs WHERE trigger = 'scheduled' AND status = 'ok' AND started_at >= ? LIMIT 1",
+        "SELECT 1 FROM backup_jobs WHERE trigger IN ('scheduled','manual') AND status = 'ok' AND started_at >= ? LIMIT 1",
       )
       .get(from);
   }
@@ -490,7 +491,7 @@ export class BackupService {
     if (this.busy) return null;
     const now = this.opts.now();
     const { date, time } = this.local(now);
-    if (time < this.settings().dailyTime || this.hasScheduledOn(date)) return null;
+    if (time < this.settings().dailyTime || this.hasDailyBackupOn(date)) return null;
     const recentFail = this.db
       .prepare(
         "SELECT 1 FROM backup_jobs WHERE trigger = 'scheduled' AND status = 'failed' AND started_at > ?",

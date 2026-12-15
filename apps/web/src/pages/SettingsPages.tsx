@@ -14,8 +14,8 @@ const SECTIONS: { label: string; to?: string; milestone?: string }[] = [
   { label: 'Import', to: '/einstellungen/import' },
   { label: 'Importfehler & Konflikte', to: '/einstellungen/import?tab=fehler' },
   { label: 'Windows-Import-Agent', to: '/einstellungen/agent' },
-  { label: 'Backup & Wiederherstellung', milestone: 'M12' },
-  { label: 'Datenexport (XLSX)', milestone: 'M14' },
+  { label: 'Backup & Wiederherstellung', to: '/einstellungen/backup' },
+  { label: 'Datenexport (XLSX)', to: '/einstellungen/backup' },
 ];
 
 export function EinstellungenPage() {
