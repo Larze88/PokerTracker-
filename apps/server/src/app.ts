@@ -14,6 +14,11 @@ import { AuthService } from './modules/auth/service.js';
 import { registerSecurity } from './modules/auth/security.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
 import { registerSystemRoutes } from './modules/system/routes.js';
+import { BankrollService } from './modules/bankroll/service.js';
+import { CatalogService } from './modules/catalog/service.js';
+import { registerCoreRoutes, type CoreServices } from './modules/core-routes.js';
+import { SessionService } from './modules/sessions/service.js';
+import { StatsService } from './modules/stats/service.js';
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -25,6 +30,7 @@ export interface BuildAppOptions {
 export interface BuiltApp {
   app: FastifyInstance;
   auth: AuthService;
+  services: CoreServices;
 }
 
 export async function buildApp({ config, db, logger, clock }: BuildAppOptions): Promise<BuiltApp> {
@@ -99,6 +105,14 @@ export async function buildApp({ config, db, logger, clock }: BuildAppOptions): 
   registerSystemRoutes(app, { config, db, startedAt: nowIso() });
   registerAuthRoutes(app, auth);
 
+  const svcOpts = { timezone: config.timezone, now: () => nowIso(clock ? clock() : new Date()) };
+  const catalog = new CatalogService(db, svcOpts);
+  const bankroll = new BankrollService(db, svcOpts);
+  const sessions = new SessionService(db, svcOpts);
+  const stats = new StatsService(db, sessions.games, bankroll, svcOpts);
+  const services: CoreServices = { catalog, bankroll, sessions, stats };
+  registerCoreRoutes(app, services);
+
   // Frontend (gebaute PWA) ausliefern, falls vorhanden
   const hasWeb = existsSync(join(config.webDistDir, 'index.html'));
   if (hasWeb) {
@@ -122,5 +136,5 @@ export async function buildApp({ config, db, logger, clock }: BuildAppOptions): 
     return reply.sendFile('index.html');
   });
 
-  return { app, auth };
+  return { app, auth, services };
 }

@@ -71,7 +71,13 @@ export function factFees(f: Fact): number {
 }
 
 /** Stichprobengüte (Schwellen konfigurierbar, Vorschlag aus docs/04 §4.7). */
-export const SAMPLE_THRESHOLDS = { bb100Hands: 10_000, bb100MinHands: 1_000, roiTournaments: 200, itmTournaments: 100, hourlyHours: 50 };
+export const SAMPLE_THRESHOLDS = {
+  bb100Hands: 10_000,
+  bb100MinHands: 1_000,
+  roiTournaments: 200,
+  itmTournaments: 100,
+  hourlyHours: 50,
+};
 
 export interface Sample {
   size: number;
@@ -83,7 +89,8 @@ function sample(size: number, unit: string, threshold: number, minimum = 1): Sam
   const reliable = size >= threshold;
   let hint: string | null = null;
   if (size < minimum) hint = `Zu wenige Daten (${size} ${unit})`;
-  else if (!reliable) hint = `Geringe Aussagekraft: ${size.toLocaleString('de-DE')} von empfohlen ${threshold.toLocaleString('de-DE')} ${unit}`;
+  else if (!reliable)
+    hint = `Geringe Aussagekraft: ${size.toLocaleString('de-DE')} von empfohlen ${threshold.toLocaleString('de-DE')} ${unit}`;
   return { size, unit, reliable, hint };
 }
 
@@ -174,7 +181,12 @@ export interface OverviewStats {
   byFormat: Group[];
 }
 
-const FORMAT_LABEL: Record<string, string> = { CASH: 'Cash Game', MTT: 'MTT', SNG: 'Sit & Go', SPIN: 'Spin & Go' };
+const FORMAT_LABEL: Record<string, string> = {
+  CASH: 'Cash Game',
+  MTT: 'MTT',
+  SNG: 'Sit & Go',
+  SPIN: 'Spin & Go',
+};
 
 export function overview(facts: readonly Fact[]): OverviewStats {
   const counted = facts.filter(isCounted);
@@ -186,10 +198,14 @@ export function overview(facts: readonly Fact[]): OverviewStats {
     cashCount: counted.filter((f) => f.type === 'cash').length,
     tournamentCount: counted.filter((f) => f.type === 'tournament').length,
     incompleteCount: facts.filter((f) => f.type === 'cash' && !f.complete).length,
-    runningCount: facts.filter((f) => f.type === 'tournament' && (f.status === 'running' || f.status === 'registered')).length,
+    runningCount: facts.filter(
+      (f) => f.type === 'tournament' && (f.status === 'running' || f.status === 'registered'),
+    ).length,
     playMinutes: playTime(counted).minutes,
     hourly: hourly(counted),
-    byPlatform: groupBy(counted, (f) => [String(f.platformId), f.platformName]).sort((a, b) => b.netCents - a.netCents),
+    byPlatform: groupBy(counted, (f) => [String(f.platformId), f.platformName]).sort(
+      (a, b) => b.netCents - a.netCents,
+    ),
     byVariant: groupBy(counted, (f) => [f.variantCode, f.variantCode]),
     byFormat: groupBy(counted, (f) => [f.formatCode, FORMAT_LABEL[f.formatCode] ?? f.formatCode]),
   };
@@ -216,7 +232,13 @@ export function timeline(facts: readonly Fact[], bucket: Bucket): TimelinePoint[
     const group = map.get(key)!;
     const net = sumCents(group.map(factNet));
     cumulative += net;
-    return { key, netCents: net, cumulativeCents: cumulative, count: group.length, minutes: playTime(group).minutes };
+    return {
+      key,
+      netCents: net,
+      cumulativeCents: cumulative,
+      count: group.length,
+      minutes: playTime(group).minutes,
+    };
   });
 }
 
@@ -306,7 +328,8 @@ export function buyinLevelLabel(cents: number): string {
   const eur = (c: number) => `${(c / 100).toLocaleString('de-DE')} €`;
   for (let i = 0; i < BUYIN_LEVELS_CENTS.length; i++) {
     const upper = BUYIN_LEVELS_CENTS[i]!;
-    if (cents <= upper) return i === 0 ? `bis ${eur(upper)}` : `${eur(BUYIN_LEVELS_CENTS[i - 1]! + 1)} – ${eur(upper)}`;
+    if (cents <= upper)
+      return i === 0 ? `bis ${eur(upper)}` : `${eur(BUYIN_LEVELS_CENTS[i - 1]! + 1)} – ${eur(upper)}`;
   }
   return `über ${eur(BUYIN_LEVELS_CENTS[BUYIN_LEVELS_CENTS.length - 1]!)}`;
 }
@@ -349,10 +372,18 @@ export interface TournamentStats {
   hourly: Hourly;
   byBuyinLevel: TournamentGroup[];
   byFormat: TournamentGroup[];
-  spin: { count: number; wins: number; winRate: number | null; multipliers: { multiplier: number; count: number }[] } | null;
+  spin: {
+    count: number;
+    wins: number;
+    winRate: number | null;
+    multipliers: { multiplier: number; count: number }[];
+  } | null;
 }
 
-function tournamentGroups(facts: readonly TournamentFact[], keyOf: (f: TournamentFact) => [string, string]): TournamentGroup[] {
+function tournamentGroups(
+  facts: readonly TournamentFact[],
+  keyOf: (f: TournamentFact) => [string, string],
+): TournamentGroup[] {
   const map = new Map<string, TournamentFact[]>();
   const labels = new Map<string, string>();
   for (const f of facts) {
@@ -366,7 +397,14 @@ function tournamentGroups(facts: readonly TournamentFact[], keyOf: (f: Tournamen
       const inv = sumCents(group.map((f) => f.stakeCents + f.feesCents));
       const net = sumCents(group.map(factNet));
       const r = ratio(net * 100, inv);
-      return { key, label: labels.get(key)!, count: group.length, netCents: net, investmentCents: inv, roi: r };
+      return {
+        key,
+        label: labels.get(key)!,
+        count: group.length,
+        netCents: net,
+        investmentCents: inv,
+        roi: r,
+      };
     });
 }
 
@@ -390,7 +428,8 @@ export function tournamentStats(all: readonly Fact[]): TournamentStats {
   const abiWithout = ratio(stakeCents, count);
   const spins = done.filter((f) => f.formatCode === 'SPIN');
   const multipliers = new Map<number, number>();
-  for (const s of spins) if (s.spinMultiplier) multipliers.set(s.spinMultiplier, (multipliers.get(s.spinMultiplier) ?? 0) + 1);
+  for (const s of spins)
+    if (s.spinMultiplier) multipliers.set(s.spinMultiplier, (multipliers.get(s.spinMultiplier) ?? 0) + 1);
   const spinWins = spins.filter((s) => s.finishPosition === 1).length;
   return {
     count,
@@ -410,18 +449,29 @@ export function tournamentStats(all: readonly Fact[]): TournamentStats {
     abiWithoutFeeCents: abiWithout === null ? null : Math.round(abiWithout),
     biggestWinCents: best && best.net > 0 ? best.net : null,
     biggestWinName: best && best.net > 0 ? best.f.name : null,
-    avgPosition: ratio(withPos.reduce((a, f) => a + f.finishPosition!, 0), withPos.length),
-    avgRelativePosition: ratio(withRel.reduce((a, f) => a + (f.finishPosition! / f.entrants!) * 100, 0), withRel.length),
+    avgPosition: ratio(
+      withPos.reduce((a, f) => a + f.finishPosition!, 0),
+      withPos.length,
+    ),
+    avgRelativePosition: ratio(
+      withRel.reduce((a, f) => a + (f.finishPosition! / f.entrants!) * 100, 0),
+      withRel.length,
+    ),
     positionBasedOn: withPos.length,
     hourly: hourly(done),
-    byBuyinLevel: tournamentGroups(done, (f) => [buyinLevelKey(f.entryCostCents), buyinLevelLabel(f.entryCostCents)]),
+    byBuyinLevel: tournamentGroups(done, (f) => [
+      buyinLevelKey(f.entryCostCents),
+      buyinLevelLabel(f.entryCostCents),
+    ]),
     byFormat: tournamentGroups(done, (f) => [f.formatCode, FORMAT_LABEL[f.formatCode] ?? f.formatCode]),
     spin: spins.length
       ? {
           count: spins.length,
           wins: spinWins,
           winRate: ratio(spinWins * 100, spins.length),
-          multipliers: [...multipliers.entries()].sort((a, b) => a[0] - b[0]).map(([multiplier, c]) => ({ multiplier, count: c })),
+          multipliers: [...multipliers.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([multiplier, c]) => ({ multiplier, count: c })),
         }
       : null,
   };

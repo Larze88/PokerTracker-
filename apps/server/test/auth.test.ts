@@ -3,7 +3,16 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DAY, MINUTE } from '../src/lib/time.js';
 import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS } from '../src/modules/auth/service.js';
-import { createTestApp, LATEST_SCHEMA, login, removeDir, sessionCookie, setupUser, USER, type TestApp } from './helpers.js';
+import {
+  createTestApp,
+  LATEST_SCHEMA,
+  login,
+  removeDir,
+  sessionCookie,
+  setupUser,
+  USER,
+  type TestApp,
+} from './helpers.js';
 
 let t: TestApp;
 beforeEach(async () => {

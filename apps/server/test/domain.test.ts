@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { signIsValid, summarizeLedger, TX_KINDS, type LedgerRow, type TxKind } from '../src/domain/ledger.js';
-import { computeCashResult, deriveCashTransactions, limitLabel } from '../src/domain/cash.js';
-import { buildEntryItems, deriveTournamentTransactions, summarizeEntry, type EntryInput } from '../src/domain/tournament.js';
-import { isoWeek, localDate, mergedMinutes } from '../src/domain/time.js';
-import { bb100, buyinLevelLabel, cashStats, overview, playTime, timeline, tournamentStats, type CashFact, type TournamentFact } from '../src/domain/stats.js';
+import { signIsValid, summarizeLedger, TX_KINDS, type LedgerRow, type TxKind } from '@poker/shared/domain';
+import { computeCashResult, deriveCashTransactions, limitLabel } from '@poker/shared/domain';
+import {
+  buildEntryItems,
+  deriveTournamentTransactions,
+  summarizeEntry,
+  type EntryInput,
+} from '@poker/shared/domain';
+import { isoWeek, localDate, mergedMinutes } from '@poker/shared/domain';
+import {
+  bb100,
+  buyinLevelLabel,
+  cashStats,
+  overview,
+  playTime,
+  timeline,
+  tournamentStats,
+  type CashFact,
+  type TournamentFact,
+} from '@poker/shared/domain';
 
 const row = (kind: TxKind, amountCents: number): LedgerRow => ({ kind, amountCents });
 
@@ -75,14 +90,15 @@ describe('Bankroll-Ledger (Pflichttests)', () => {
 
   it('Bilanzgleichung gilt für beliebige Buchungsfolgen (Zufallstest)', () => {
     let seed = 42;
-    const rnd = () => ((seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) / 2 ** 31);
+    const rnd = () => (seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) / 2 ** 31;
     for (let run = 0; run < 500; run++) {
       const rows: LedgerRow[] = [];
       const n = Math.floor(rnd() * 40);
       for (let i = 0; i < n; i++) {
         const kind = TX_KINDS[Math.floor(rnd() * TX_KINDS.length)]!;
         let amount = Math.floor(rnd() * 100_000) + 1;
-        if (['withdrawal', 'transfer_out', 'rake', 'tournament_fee', 'other_fee'].includes(kind)) amount = -amount;
+        if (['withdrawal', 'transfer_out', 'rake', 'tournament_fee', 'other_fee'].includes(kind))
+          amount = -amount;
         if ((kind === 'poker_result' || kind === 'correction') && rnd() < 0.5) amount = -amount;
         rows.push(row(kind, amount));
       }
@@ -103,11 +119,21 @@ describe('Cashgame', () => {
       { kind: 'topup', amountCents: 500 },
       { kind: 'cashout', amountCents: 3_120 },
     ]);
-    expect(r).toMatchObject({ investedCents: 2_500, cashedOutCents: 3_120, resultCents: 620, complete: true });
+    expect(r).toMatchObject({
+      investedCents: 2_500,
+      cashedOutCents: 3_120,
+      resultCents: 620,
+      complete: true,
+    });
   });
 
   it('Pleite (Cashout 0) ist ein vollständiges Ergebnis', () => {
-    expect(computeCashResult([{ kind: 'buyin', amountCents: 1_000 }, { kind: 'cashout', amountCents: 0 }]).resultCents).toBe(-1_000);
+    expect(
+      computeCashResult([
+        { kind: 'buyin', amountCents: 1_000 },
+        { kind: 'cashout', amountCents: 0 },
+      ]).resultCents,
+    ).toBe(-1_000);
   });
 
   it('Ohne Cashout wird kein Ergebnis berechnet (unvollständig)', () => {
@@ -115,17 +141,29 @@ describe('Cashgame', () => {
     expect(r.complete).toBe(false);
     expect(r.resultCents).toBeNull();
     expect(r.incompleteReason).toMatch(/Cashout/);
-    expect(deriveCashTransactions({ resultCents: null, feesChargedCents: 0, complete: false, label: 'x' })).toEqual([]);
+    expect(
+      deriveCashTransactions({ resultCents: null, feesChargedCents: 0, complete: false, label: 'x' }),
+    ).toEqual([]);
   });
 
   it('Eingebetteter Rake wird genau einmal berücksichtigt (nicht zusätzlich gebucht)', () => {
     // Tischergebnis +620 enthält bereits abgezogenen Rake; nur das Ergebnis wird gebucht
-    const tx = deriveCashTransactions({ resultCents: 620, feesChargedCents: 0, complete: true, label: 'NL10' });
+    const tx = deriveCashTransactions({
+      resultCents: 620,
+      feesChargedCents: 0,
+      complete: true,
+      label: 'NL10',
+    });
     expect(tx).toEqual([{ kind: 'poker_result', amountCents: 620, description: 'Cashgame NL10' }]);
   });
 
   it('Separat belastete Time Charge wird als Gebühr gebucht', () => {
-    const tx = deriveCashTransactions({ resultCents: 10_000, feesChargedCents: 1_200, complete: true, label: 'Live' });
+    const tx = deriveCashTransactions({
+      resultCents: 10_000,
+      feesChargedCents: 1_200,
+      complete: true,
+      label: 'Live',
+    });
     expect(tx.map((t) => [t.kind, t.amountCents])).toEqual([
       ['poker_result', 10_000],
       ['rake', -1_200],
@@ -158,7 +196,9 @@ const entry = (p: Partial<EntryInput>): EntryInput => ({
 
 describe('Turniere (Pflichttests)', () => {
   it('Beispiel aus dem Finanzkonzept: Re-Entry, Add-on, Preisgeld und Bounties', () => {
-    const items = buildEntryItems(entry({ reentries: 1, addons: 1, addonCostCents: 1_000, prizeCents: 8_500, bountyCents: 1_250 }));
+    const items = buildEntryItems(
+      entry({ reentries: 1, addons: 1, addonCostCents: 1_000, prizeCents: 8_500, bountyCents: 1_250 }),
+    );
     const s = summarizeEntry(items);
     expect(s).toMatchObject({
       stakeCents: 3_000,
@@ -192,7 +232,11 @@ describe('Turniere (Pflichttests)', () => {
   });
 
   it('Rebuys und Add-ons mit eigenen Kosten', () => {
-    const s = summarizeEntry(buildEntryItems(entry({ rebuys: 3, rebuyCostCents: 500, addons: 1, addonCostCents: 800, addonFeeCents: 50 })));
+    const s = summarizeEntry(
+      buildEntryItems(
+        entry({ rebuys: 3, rebuyCostCents: 500, addons: 1, addonCostCents: 800, addonFeeCents: 50 }),
+      ),
+    );
     expect(s.stakeCents).toBe(1_000 + 1_500 + 800);
     expect(s.feesCents).toBe(150);
   });
@@ -261,7 +305,17 @@ const tour = (p: Partial<TournamentFact>): TournamentFact => ({
 
 describe('Turnier-Kennzahlen (Pflichttests)', () => {
   const facts = [
-    tour({ returnCents: 9_750, prizeCents: 8_500, bountyCents: 1_250, stakeCents: 3_000, feesCents: 200, isItm: true, finishPosition: 7, entrants: 100, name: 'Sunday' }),
+    tour({
+      returnCents: 9_750,
+      prizeCents: 8_500,
+      bountyCents: 1_250,
+      stakeCents: 3_000,
+      feesCents: 200,
+      isItm: true,
+      finishPosition: 7,
+      entrants: 100,
+      name: 'Sunday',
+    }),
     tour({ finishPosition: 50, entrants: 100 }),
     tour({ returnCents: 300, bountyCents: 300, finishPosition: 30, entrants: 60 }), // nur Bounty → nicht ITM
     tour({ status: 'running' }),
@@ -353,11 +407,21 @@ describe('Zeitachsen', () => {
     expect(isoWeek('2024-12-30')).toBe('2025-W01');
   });
   it('Intervalle zusammenführen', () => {
-    expect(mergedMinutes([{ startMs: 0, endMs: 3_600_000 }, { startMs: 1_800_000, endMs: 5_400_000 }, { startMs: 7_200_000, endMs: 7_800_000 }])).toBe(100);
+    expect(
+      mergedMinutes([
+        { startMs: 0, endMs: 3_600_000 },
+        { startMs: 1_800_000, endMs: 5_400_000 },
+        { startMs: 7_200_000, endMs: 7_800_000 },
+      ]),
+    ).toBe(100);
   });
   it('Zeitreihe mit kumuliertem Gewinn', () => {
     const t = timeline(
-      [cash({ date: '2026-11-30', resultCents: 100 }), cash({ date: '2026-12-01', resultCents: -40 }), cash({ date: '2026-12-02', resultCents: 10 })],
+      [
+        cash({ date: '2026-11-30', resultCents: 100 }),
+        cash({ date: '2026-12-01', resultCents: -40 }),
+        cash({ date: '2026-12-02', resultCents: 10 }),
+      ],
       'month',
     );
     expect(t).toEqual([

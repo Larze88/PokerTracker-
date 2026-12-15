@@ -25,9 +25,12 @@ export interface EntryInput {
 /** Erzeugt die Einzelposten einer Teilnahme. Jeder Re-Entry kostet Buy-in + Gebühr. */
 export function buildEntryItems(i: EntryInput): EntryItem[] {
   const items: EntryItem[] = [{ kind: 'buyin', stakeCents: i.buyinCents, feeCents: i.feeCents }];
-  for (let n = 0; n < i.reentries; n++) items.push({ kind: 'reentry', stakeCents: i.buyinCents, feeCents: i.feeCents });
-  for (let n = 0; n < i.rebuys; n++) items.push({ kind: 'rebuy', stakeCents: i.rebuyCostCents, feeCents: i.rebuyFeeCents });
-  for (let n = 0; n < i.addons; n++) items.push({ kind: 'addon', stakeCents: i.addonCostCents, feeCents: i.addonFeeCents });
+  for (let n = 0; n < i.reentries; n++)
+    items.push({ kind: 'reentry', stakeCents: i.buyinCents, feeCents: i.feeCents });
+  for (let n = 0; n < i.rebuys; n++)
+    items.push({ kind: 'rebuy', stakeCents: i.rebuyCostCents, feeCents: i.rebuyFeeCents });
+  for (let n = 0; n < i.addons; n++)
+    items.push({ kind: 'addon', stakeCents: i.addonCostCents, feeCents: i.addonFeeCents });
   if (i.prizeCents > 0) items.push({ kind: 'prize', stakeCents: i.prizeCents, feeCents: 0 });
   if (i.bountyCents > 0) items.push({ kind: 'bounty', stakeCents: i.bountyCents, feeCents: 0 });
   return items;
@@ -84,7 +87,11 @@ export type EntryStatus = 'registered' | 'running' | 'finished' | 'cancelled';
  * - angemeldet/laufend: Einsatz sofort (−Einsatz) und Gebühren, Rückfluss erst bei Abschluss
  * - storniert: keine Buchung (Einsatz erstattet)
  */
-export function deriveTournamentTransactions(status: EntryStatus, s: EntrySummary, label: string): DerivedTx[] {
+export function deriveTournamentTransactions(
+  status: EntryStatus,
+  s: EntrySummary,
+  label: string,
+): DerivedTx[] {
   if (status === 'cancelled') return [];
   const out: DerivedTx[] = [];
   const gross = status === 'finished' ? s.grossCents : -s.stakeCents;
@@ -95,6 +102,7 @@ export function deriveTournamentTransactions(status: EntryStatus, s: EntrySummar
       description: status === 'finished' ? `Turnier ${label}` : `Turnier ${label} (Einsatz, läuft)`,
     });
   }
-  if (s.feesCents > 0) out.push({ kind: 'tournament_fee', amountCents: -s.feesCents, description: `Turniergebühr ${label}` });
+  if (s.feesCents > 0)
+    out.push({ kind: 'tournament_fee', amountCents: -s.feesCents, description: `Turniergebühr ${label}` });
   return out;
 }

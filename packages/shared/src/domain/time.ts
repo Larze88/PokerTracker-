@@ -65,3 +65,41 @@ export function minutesBetween(startIso: string | null, endIso: string | null): 
   const ms = Date.parse(endIso) - Date.parse(startIso);
   return ms >= 0 ? Math.round(ms / 60_000) : null;
 }
+
+/** UTC-Zeitpunkt (ms) von 00:00 Uhr Ortszeit am Kalenderdatum `date` in Zeitzone `tz`. */
+export function zonedMidnightUtc(date: string, tz: string): number {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const guess = Date.UTC(y, m - 1, d);
+  const offsetAt = (ms: number) => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(new Date(ms));
+    const get = (t: string) => Number(parts.find((p) => p.type === t)!.value);
+    const asUtc = Date.UTC(
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      get('hour'),
+      get('minute'),
+      get('second'),
+    );
+    return asUtc - ms;
+  };
+  let result = guess - offsetAt(guess);
+  result = guess - offsetAt(result); // Korrektur an Sommerzeit-Grenzen
+  return result;
+}
+
+/** Kalenderdatum + n Tage */
+export function addDays(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

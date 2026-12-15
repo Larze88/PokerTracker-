@@ -27,12 +27,30 @@ export function computeCashResult(movements: readonly Movement[]): CashResult {
   const investedCents = sumCents(ins.map((m) => m.amountCents));
   const cashedOutCents = outs.length ? sumCents(outs.map((m) => m.amountCents)) : null;
   if (ins.length === 0) {
-    return { investedCents, cashedOutCents, resultCents: null, complete: false, incompleteReason: 'Buy-in fehlt' };
+    return {
+      investedCents,
+      cashedOutCents,
+      resultCents: null,
+      complete: false,
+      incompleteReason: 'Buy-in fehlt',
+    };
   }
   if (cashedOutCents === null) {
-    return { investedCents, cashedOutCents, resultCents: null, complete: false, incompleteReason: 'Cashout/Endstand fehlt' };
+    return {
+      investedCents,
+      cashedOutCents,
+      resultCents: null,
+      complete: false,
+      incompleteReason: 'Cashout/Endstand fehlt',
+    };
   }
-  return { investedCents, cashedOutCents, resultCents: cashedOutCents - investedCents, complete: true, incompleteReason: null };
+  return {
+    investedCents,
+    cashedOutCents,
+    resultCents: cashedOutCents - investedCents,
+    complete: true,
+    incompleteReason: null,
+  };
 }
 
 export interface DerivedTx {
@@ -55,10 +73,18 @@ export function deriveCashTransactions(input: {
   if (!input.complete || input.resultCents === null) return [];
   const out: DerivedTx[] = [];
   if (input.resultCents !== 0) {
-    out.push({ kind: 'poker_result', amountCents: input.resultCents, description: `Cashgame ${input.label}` });
+    out.push({
+      kind: 'poker_result',
+      amountCents: input.resultCents,
+      description: `Cashgame ${input.label}`,
+    });
   }
   if (input.feesChargedCents > 0) {
-    out.push({ kind: 'rake', amountCents: -input.feesChargedCents, description: `Gebühr/Time Charge ${input.label}` });
+    out.push({
+      kind: 'rake',
+      amountCents: -input.feesChargedCents,
+      description: `Gebühr/Time Charge ${input.label}`,
+    });
   }
   return out;
 }

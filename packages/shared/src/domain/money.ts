@@ -1,6 +1,7 @@
 /** Geldbeträge sind immer ganze Cent (sichere Ganzzahlen). Keine Fließkommaarithmetik für Geld. */
 export function assertCents(value: number, label = 'Betrag'): number {
-  if (!Number.isSafeInteger(value)) throw new Error(`${label} muss ein ganzzahliger Centbetrag sein (erhalten: ${value})`);
+  if (!Number.isSafeInteger(value))
+    throw new Error(`${label} muss ein ganzzahliger Centbetrag sein (erhalten: ${value})`);
   return value;
 }
 

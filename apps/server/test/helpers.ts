@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { buildApp } from '../src/app.js';
+import { buildApp, type BuiltApp } from '../src/app.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
 import { openDatabase, type Db } from '../src/db/connection.js';
 import { loadMigrations, migrate } from '../src/db/migrate.js';
@@ -27,6 +27,7 @@ export class TestClock {
 export interface TestApp {
   app: FastifyInstance;
   auth: AuthService;
+  services: BuiltApp['services'];
   db: Db;
   config: AppConfig;
   clock: TestClock;
@@ -44,11 +45,12 @@ export async function createTestApp(opts: { dataDir?: string; clock?: TestClock 
   const db = openDatabase(config.dbFile);
   await migrate(db, loadMigrations(config.migrationsDir), { backupDir: config.backupDir });
   const clock = opts.clock ?? new TestClock();
-  const { app, auth } = await buildApp({ config, db, logger: false, clock: clock.now });
+  const { app, auth, services } = await buildApp({ config, db, logger: false, clock: clock.now });
   await app.ready();
   return {
     app,
     auth,
+    services,
     db,
     config,
     clock,
@@ -95,4 +97,24 @@ export async function login(
     payload: creds,
     ...(remoteAddress ? { remoteAddress } : {}),
   });
+}
+
+export type Call = <T = any>(
+  method: string,
+  url: string,
+  payload?: unknown,
+) => Promise<{ status: number; body: T }>;
+
+/** Angemeldeter API-Client für Tests: liefert Status und JSON-Antwort. */
+export async function apiClient(t: TestApp): Promise<Call> {
+  const { cookie, csrf } = await setupUser(t);
+  return async (method, url, payload) => {
+    const res = await t.app.inject({
+      method: method as 'GET',
+      url,
+      headers: { cookie, 'x-csrf-token': csrf },
+      ...(payload !== undefined ? { payload: payload as object } : {}),
+    });
+    return { status: res.statusCode, body: res.body ? res.json() : null };
+  };
 }
